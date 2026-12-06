@@ -368,7 +368,7 @@ $('#authf').onsubmit=async e=>{e.preventDefault();if(!sb)return amsg('Não conse
       amsg('Se esse e-mail tiver conta, o link chega em instantes. Confira também o spam.')}
   }catch(err){amsg(trErr(err),true)}
   btn.disabled=false};
-async function google(){if(!sb)return;const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:HERE}});if(error)amsg(trErr(error),true)}
+async function google(){if(!sb)return;try{const r=await fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:SB_KEY}});const j=await r.json();if(j.external&&j.external.google===false)return amsg('O login com Google ainda está sendo ativado. Por enquanto, crie sua conta com e-mail e senha.',true)}catch(e){}const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:HERE}});if(error)amsg(trErr(error),true)}
 
 /* ---------- desfazer ---------- */
 function snap(){undoSnap=JSON.stringify(S)}
