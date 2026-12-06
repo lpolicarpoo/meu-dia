@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meu Dia</title>
+<meta name="description" content="Um organizador de tarefas gentil para quem tem TDAH e ansiedade: uma âncora por dia, foco em uma coisa de cada vez, sem cobrança.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gentil, calmo, sem cobrança — fala como uma amiga terapeuta, nunca como um chefe.
+   IDEA: o caderno de ateliê de uma pintora: o dia é uma tela pequena, pintada com poucas pinceladas.
+   PICTURE: a própria lista de hoje (âncora + "se der") é o centro; manchas de tinta no topo marcam as áreas da vida.
+   COLOUR and TYPE: faixa azul ultramar, pêssego de apoio, amarelo-girassol como acento; Fraunces nos títulos, Nunito Sans no texto.
+   LAYOUT: uma coluna calma de até 760px; abas grandes; tudo cabe no celular, que é onde ela vai usar de manhã. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#11142a);--card:light-dark(#f3f4fb,#1a1e3a);--card2:light-dark(#e9ebf8,#232850);
+--ink:light-dark(#1b1d33,#eef0fb);--mut:light-dark(#585c7c,#a9aecb);--line:light-dark(#dfe2f1,#2e3360);
+--ultra:light-dark(#3346a8,#9aa8ff);--band:light-dark(#2d3c9c,#1b2468);--peach:light-dark(#f6b89a,#e99a78);--sun:#f2c14e;
+--ok:light-dark(#2f7d5b,#7fd3aa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{background:var(--band);color:#fff;position:relative;overflow:hidden}
+.top .wrap{padding-top:26px;padding-bottom:18px;position:relative;z-index:1}
+.top h1{font-size:clamp(32px,6vw,46px)}
+.top p{margin:6px 0 0;opacity:.88;max-width:34em}
+.daubs{position:absolute;right:-30px;top:-20px;width:300px;height:190px;opacity:.95;pointer-events:none}
+@media(max-width:600px){.daubs{width:200px;right:-60px;opacity:.55}}
+.toprow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.calm{background:#fff;color:var(--band);border:0;border-radius:999px;padding:10px 18px;font-weight:700;min-height:44px}
+.sync{font-size:13px;opacity:.8}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:1 0 auto;background:none;border:0;border-bottom:3px solid transparent;padding:14px 12px 11px;font-weight:700;color:var(--mut);min-height:48px}
+nav button[aria-selected=true]{color:var(--ultra);border-color:var(--ultra)}
+main{padding:22px 0 60px}
+section[hidden]{display:none}
+.card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:16px}
+.card h2{font-size:24px;margin-bottom:4px}
+.card h3{font-size:19px}
+.hint{color:var(--mut);font-size:15px;margin:4px 0 12px}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 14px}
+.choices button{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 8px;font-weight:600;min-height:56px;font-size:15px}
+.choices button[aria-pressed=true]{border-color:var(--ultra);background:var(--card2)}
+.btn{background:var(--ultra);color:var(--bg);border:0;border-radius:12px;padding:11px 18px;font-weight:700;min-height:44px}
+.ghost{background:none;border:2px solid var(--line);border-radius:12px;padding:9px 14px;font-weight:600;min-height:44px}
+.link{background:none;border:0;color:var(--ultra);font-weight:700;padding:8px 4px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.care{display:flex;flex-wrap:wrap;gap:8px}
+.care button{border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.care button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.slot{border:2px dashed var(--line);border-radius:14px;padding:14px;color:var(--mut);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.anchor .task{background:var(--bg);border:2px solid var(--ultra)}
+.anchor .task .tt{font-size:20px;font-family:Fraunces,Georgia,serif;font-weight:500}
+.list{display:grid;gap:8px}
+.task{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 8px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 10px 8px 6px}
+.chk{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0}
+.chk span{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--mut);display:block}
+.chk:hover span{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,transparent)}
+.tt{padding-top:9px;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:13px;color:var(--mut);align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:0}
+.tag{border-radius:999px;padding:1px 8px;background:var(--card2);white-space:nowrap}
+.tag.money{background:var(--sun);color:#3a2a00;font-weight:700}
+.step{grid-column:2/4;font-size:15px;color:var(--mut);margin-top:-2px}
+.step b{color:var(--ink);font-weight:600}
+.acts{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+.acts button{background:none;border:0;color:var(--ultra);font-weight:700;font-size:14px;padding:6px 8px;min-height:44px;border-radius:10px}
+.acts button:hover{background:var(--card2)}
+.add{display:grid;gap:10px}
+textarea,input[type=text],select{width:100%;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px}
+textarea{min-height:88px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>select{flex:1 1 160px;width:auto}
+.toggle{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600;font-size:15px}
+.toggle input{width:22px;height:22px;accent-color:var(--ultra)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 12px}
+.filters button{flex:none;border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;min-height:40px}
+.filters button[aria-pressed=true]{border-color:var(--ultra);color:var(--ultra)}
+.empty{color:var(--mut);text-align:center;padding:18px 8px}
+.sample{background:var(--card2);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.focus{text-align:center}
+.focus .now{font-family:Fraunces,Georgia,serif;font-size:clamp(26px,5vw,36px);margin:6px 0}
+.ring{width:min(260px,70vw);aspect-ratio:1;margin:14px auto;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .time{position:absolute;inset:0;display:grid;place-items:center;font:600 clamp(40px,10vw,56px)/1 Fraunces,Georgia,serif;font-variant-numeric:tabular-nums}
+.durs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.durs button{border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;min-height:44px;font-weight:600}
+.durs button[aria-pressed=true]{border-color:var(--ultra);color:var(--ultra)}
+.center{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.day{margin-bottom:18px}
+.day h3{font-size:18px;margin-bottom:6px}
+.day ul{margin:0;padding-left:22px}
+.day li{margin:3px 0}
+.good{background:var(--card2);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:15px}
+.over{position:fixed;inset:0;background:rgba(10,12,30,.55);display:grid;place-items:center;z-index:20;padding:16px}
+.over[hidden]{display:none}
+.sheet{background:var(--bg);border-radius:20px;padding:20px;width:min(560px,100%);max-height:88vh;overflow:auto}
+.sheet h2{font-size:26px;margin-bottom:6px}
+.sheet label{display:block;font-weight:700;font-size:15px;margin:12px 0 4px}
+.breath{width:180px;height:180px;margin:18px auto;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--peach),var(--ultra));display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;animation:br 10s ease-in-out infinite}
+@keyframes br{0%{transform:scale(.6)}40%{transform:scale(1)}100%{transform:scale(.6)}}
+@media(prefers-reduced-motion:reduce){.breath{animation:none}}
+.tips{margin:8px 0;padding-left:20px}.tips li{margin:6px 0}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:10px;align-items:center;z-index:30;max-width:calc(100% - 24px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+.toast button{background:none;border:0;color:var(--sun);font-weight:700;min-height:40px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.small{font-size:14px;color:var(--mut)}
+.auth{max-width:460px;margin:28px auto 60px;padding:0 16px}
+.auth .card{padding:22px}
+.auth h2{font-size:28px;margin-bottom:6px}
+.auth label{display:block;font-weight:700;font-size:15px;margin:12px 0 4px}
+.auth input{width:100%}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card2);border-radius:14px;padding:4px;margin-bottom:14px}
+.modes button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:700;color:var(--mut)}
+.modes button[aria-pressed=true]{background:var(--bg);color:var(--ultra)}
+.google{width:100%;display:flex;gap:10px;align-items:center;justify-content:center;background:var(--bg);border:2px solid var(--line);border-radius:12px;min-height:48px;font-weight:700}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;margin:16px 0 4px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.msg{margin-top:12px;font-size:15px;border-radius:10px;padding:0}.msg:not(:empty){padding:10px 12px;background:var(--card2)}
+.msg.err:not(:empty){background:color-mix(in srgb,#c2416b 16%,var(--bg))}
+.out{background:none;border:2px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;min-height:44px}
+#app[hidden],#auth[hidden]{display:none}
+@media(max-width:600px){.choices{grid-template-columns:minmax(0,1fr)}.task{grid-template-columns:44px minmax(0,1fr)}.acts{grid-column:1/3;justify-content:flex-start;padding-left:40px}.step{grid-column:2/3}}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="daubs" viewBox="0 0 300 190" aria-hidden="true">
+    <ellipse cx="200" cy="70" rx="70" ry="48" fill="#f6b89a" transform="rotate(-18 200 70)"/>
+    <ellipse cx="262" cy="140" rx="40" ry="30" fill="#f2c14e" transform="rotate(12 262 140)"/>
+    <ellipse cx="128" cy="138" rx="34" ry="22" fill="#c2416b" transform="rotate(-8 128 138)"/>
+    <ellipse cx="190" cy="160" rx="22" ry="15" fill="#2f9aa8"/>
+    <ellipse cx="270" cy="40" rx="20" ry="14" fill="#8ab35f"/>
+    <path d="M60 30 C120 10 170 30 240 12" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".35"/>
+  </svg>
+  <div class="wrap">
+    <h1 id="hello">Meu Dia</h1>
+    <p id="today-line">Um dia de cada vez. Hoje não precisa ser perfeito — só precisa ter um começo.</p>
+    <div class="toprow">
+      <button class="calm" data-a="breathe">Estou travada / ansiosa</button>
+      <span class="sync" id="sync"></span>
+      <button class="out" data-a="logout" id="outbtn" hidden>Sair</button>
+    </div>
+  </div>
+</header>
+
+<div id="auth" hidden><div class="auth">
+  <div class="card">
+    <div class="modes"><button data-mode="in" aria-pressed="true">Entrar</button><button data-mode="up" aria-pressed="false">Criar conta</button></div>
+    <h2 id="authh">Que bom te ver</h2>
+    <p class="hint" id="authp">Entre para ver seu dia. Seus dados ficam guardados só na sua conta.</p>
+    <button class="google" type="button" data-a="google"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continuar com Google</button>
+    <div class="or">ou com e-mail</div>
+    <form id="authf" novalidate>
+      <div id="namebox" hidden><label for="an">Como você quer ser chamada(o)?</label><input type="text" id="an" autocomplete="given-name" maxlength="40"></div>
+      <div id="emailbox"><label for="ae">E-mail</label><input type="text" inputmode="email" id="ae" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
+      <div id="passbox"><label for="ap">Senha</label><input type="password" id="ap" autocomplete="current-password" minlength="6"></div>
+      <button class="btn" type="submit" id="authbtn" style="width:100%;margin-top:16px">Entrar</button>
+    </form>
+    <button class="link" type="button" data-a="forgot" id="forgot">Esqueci minha senha</button>
+    <div class="msg" id="authmsg" role="status"></div>
+  </div>
+  <p class="small" style="text-align:center">Meu Dia é um apoio de organização. Não substitui o acompanhamento com seu psiquiatra ou terapeuta.</p>
+</div></div>
+
+<div id="app" hidden>
+<nav><div class="wrap" role="tablist">
+  <button role="tab" data-tab="hoje" aria-selected="true">Hoje</button>
+  <button role="tab" data-tab="caixa" aria-selected="false">Caixa de pendências</button>
+  <button role="tab" data-tab="foco" aria-selected="false">Foco</button>
+  <button role="tab" data-tab="feitos" aria-selected="false">O que eu fiz</button>
+</div></nav>
+
+<main class="wrap">
+  <section id="v-hoje"></section>
+
+  <section id="v-caixa" hidden>
+    <div class="card">
+      <h2>Esvaziar a cabeça</h2>
+      <p class="hint">Escreva tudo o que estiver rodando aí dentro, sem organizar. Uma coisa por linha. A caixa guarda pra você — não é tudo pra hoje.</p>
+      <form class="add" id="addf">
+        <textarea id="addt" placeholder="ex.: responder a aluna sobre o horário&#10;comprar tinta azul&#10;gravar o trecho da música nova"></textarea>
+        <div class="row">
+          <select id="adda" aria-label="Área"></select>
+          <label class="toggle"><input type="checkbox" id="addm"> Gera renda</label>
+          <button class="btn" type="submit">Guardar na caixa</button>
+        </div>
+      </form>
+    </div>
+    <div id="samplebar"></div>
+    <div class="filters" id="filters"></div>
+    <div class="list" id="inbox"></div>
+  </section>
+
+  <section id="v-foco" hidden>
+    <div class="card focus" id="focusbox"></div>
+  </section>
+
+  <section id="v-feitos" hidden>
+    <div class="card">
+      <h2>Tudo conta</h2>
+      <p class="hint">Fez algo que não estava na lista? Lavou a louça, respondeu alguém, cantou um pouco, saiu da cama num dia difícil? Anote aqui.</p>
+      <form class="row" id="winf">
+        <input type="text" id="wint" placeholder="Hoje eu também…" style="flex:1 1 220px">
+        <button class="btn" type="submit">Anotar</button>
+      </form>
+    </div>
+    <div id="days"></div>
+    <div class="card">
+      <details>
+        <summary>Ajustes e cópia de segurança</summary>
+        <p class="small" id="whoami"></p>
+        <label class="small" for="carelist">Seus cuidados diários (um por linha). Não são tarefas — são o chão que segura o resto.</label>
+        <textarea id="carelist"></textarea>
+        <div class="row" style="margin-top:8px"><button class="ghost" data-a="savecare">Salvar cuidados</button></div>
+        <p class="small" style="margin-top:18px">Cópia de segurança: copie o texto e guarde num bloco de notas. Para restaurar, cole e toque em Restaurar.</p>
+        <textarea id="backup" placeholder="Cole aqui uma cópia para restaurar"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="ghost" data-a="copybk">Copiar meus dados</button>
+          <button class="ghost" data-a="restore">Restaurar</button>
+        </div>
+        <p class="small" style="margin-top:18px">Quer recomeçar do zero? Isso apaga todas as suas tarefas e anotações.</p>
+        <button class="ghost" data-a="wipe">Apagar meus dados</button>
+      </details>
+    </div>
+  </section>
+</main>
+
+</div>
+<div class="over" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden><span id="toastt"></span><button id="undo">Desfazer</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+<script>
+{
+const AREAS=[
+ {k:'musica',n:'Música & canto',c:'#c2416b'},
+ {k:'pintura',n:'Pintura & arte',c:'#e08a2e'},
+ {k:'aulas',n:'Aulas',c:'#2f9aa8'},
+ {k:'divulga',n:'Divulgação & clientes',c:'#c9a227'},
+ {k:'casa',n:'Casa & corpo',c:'#6a9a4f'},
+ {k:'papeis',n:'Papéis & contas',c:'#7a6bb0'}];
+const SIZES={rapida:'até 5 min',pequena:'pequena',media:'média',grande:'grande'};
+const ENERGY=[['baixa','Pouca energia'],['media','Mais ou menos'],['boa','Com energia']];
+const MOOD=[['calma','Calma'],['alguma','Um pouco ansiosa'],['muita','Bem ansiosa']];
+const SB_URL='https://fkdlscqbkguiltywokew.supabase.co';
+const SB_KEY='sb_publishable_ESqFJF_rno521CWxfzhK3A_McYYYTPx';
+let KEY='meudia-anon',NAME='',ME=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseDay=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtDay=k=>parseDay(k).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const area=k=>AREAS.find(a=>a.k===k)||AREAS[4];
+
+function fresh(){
+  const d=dayKey();
+  const mk=(t,a,o={})=>({id:uid(),t,area:a,size:'pequena',money:false,step:'',status:'inbox',created:d,ex:true,...o});
+  return {v:1,at:0,tasks:[
+    mk('Responder as alunas sobre os horários de janeiro','aulas',{money:true,size:'rapida'}),
+    mk('Separar 3 telas para mostrar na feira','pintura',{money:true,size:'media',step:'Tirar as telas do armário e encostar na parede'}),
+    mk('Aquecer a voz 10 minutos','musica',{size:'rapida'}),
+    mk('Montar tabela de preços das aulas','divulga',{money:true,size:'grande',step:'Abrir um papel e anotar quanto cobro hoje'}),
+    mk('Pagar a conta de luz','papeis',{size:'rapida'})],
+   care:['Tomar o remédio no horário','Beber um copo de água','Comer algo de verdade','Sair no sol 10 min','Mexer o corpo um pouco'],
+   days:{},wins:[],sampleShown:true};
+}
+let S=fresh();
+let tab='hoje',filter='all',undoSnap=null,toastTimer=0;
+
+function today(){const k=dayKey();if(!S.days[k])S.days[k]={care:[]};return S.days[k]}
+function rollover(){
+  const k=dayKey();let moved=false;
+  for(const t of S.tasks){if(t.status==='today'&&t.day!==k){t.status='inbox';t.slot=null;t.carried=true;moved=true}}
+  const cut=new Date();cut.setDate(cut.getDate()-90);const ck=dayKey(cut);
+  S.tasks=S.tasks.filter(t=>!(t.status==='done'&&t.doneDay<ck));
+  S.wins=S.wins.filter(w=>w.day>=ck);
+  for(const d in S.days)if(d<ck)delete S.days[d];
+  return moved;
+}
+function cap(){const d=today();if(d.mood==='muita'||d.energy==='baixa')return 1;if(d.energy==='boa')return 3;return 2}
+const todays=()=>S.tasks.filter(t=>t.status==='today');
+
+/* ---------- salvar (Supabase) ---------- */
+const sb=window.supabase?supabase.createClient(SB_URL,SB_KEY):null;
+let writing=false,again=false,pushT=0;
+const sync=t=>{$('#sync').textContent=t};
+function save(skipRemote){
+  S.at=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(!skipRemote&&ME){clearTimeout(pushT);sync('Salvando…');pushT=setTimeout(push,700)}
+}
+async function push(){
+  if(!ME||!sb)return;if(writing){again=true;return}
+  writing=true;
+  const {error}=await sb.from('user_state').upsert({user_id:ME,state:S,updated_at:new Date().toISOString()});
+  writing=false;
+  if(error){sync('Sem conexão — guardado neste aparelho, tento de novo');clearTimeout(pushT);pushT=setTimeout(push,8000)}
+  else sync('Salvo na sua conta');
+  if(again){again=false;push()}
+}
+async function pull(){
+  if(!ME||!sb)return;
+  const {data,error}=await sb.from('user_state').select('state').eq('user_id',ME).maybeSingle();
+  if(error){sync('Sem conexão — usando o que está neste aparelho');return}
+  const r=data&&data.state;
+  if(r&&r.tasks&&(r.at||0)>(S.at||0)){S=r;rollover();save(true);render();sync('Salvo na sua conta')}
+  else if(!r||(S.at||0)>(r.at||0))push();
+  else sync('Salvo na sua conta');
+}
+function startApp(user){
+  if(ME===user.id)return;
+  ME=user.id;KEY='meudia-'+ME;
+  const m=user.user_metadata||{};
+  NAME=String(m.display_name||m.full_name||m.name||(user.email||'').split('@')[0]||'').trim().split(/\s+/)[0].slice(0,24);
+  let L=null;try{L=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  S=L&&L.tasks?L:fresh();if(!L)S.at=0;
+  rollover();
+  $('#auth').hidden=true;$('#app').hidden=false;$('#outbtn').hidden=false;
+  $('#whoami').textContent='Conectada(o) como '+(user.email||'');
+  setTab('hoje');pull();
+}
+function showAuth(){
+  ME=null;$('#app').hidden=true;$('#auth').hidden=false;$('#outbtn').hidden=true;sync('');
+  $('#hello').textContent='Meu Dia';
+  $('#today-line').textContent='Um jeito gentil de organizar o dia para quem tem TDAH ou ansiedade: uma âncora por dia, uma coisa de cada vez, sem cobrança.';
+}
+
+/* ---------- login ---------- */
+let mode='in',recovering=false;
+const HERE=location.origin+location.pathname;
+const PT={'Invalid login credentials':'E-mail ou senha incorretos.','User already registered':'Esse e-mail já tem conta. Toque em "Entrar".','Email not confirmed':'Falta confirmar seu e-mail: abra a mensagem que enviamos e toque no link.','Unable to validate email address: invalid format':'Esse e-mail não parece válido.'};
+function amsg(t,err){const m=$('#authmsg');m.textContent=t||'';m.className='msg'+(err?' err':'')}
+function trErr(e){const t=e&&e.message||'';if(PT[t])return PT[t];if(/at least 6/i.test(t))return 'A senha precisa ter pelo menos 6 caracteres.';if(/rate limit|too many|seconds/i.test(t))return 'Muitas tentativas seguidas. Espere um minutinho e tente de novo.';if(/provider is not enabled/i.test(t))return 'O login com Google ainda não foi ativado neste site. Use e-mail e senha por enquanto.';return 'Algo deu errado: '+t}
+function setMode(m){mode=m;recovering=false;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  $('#namebox').hidden=m!=='up';$('#emailbox').hidden=false;$('#passbox').hidden=m==='forgot';
+  $('#ap').autocomplete=m==='up'?'new-password':'current-password';
+  $('#authh').textContent={in:'Que bom te ver',up:'Criar sua conta',forgot:'Recuperar a senha'}[m];
+  $('#authp').textContent={in:'Entre para ver seu dia. Seus dados ficam guardados só na sua conta.',up:'É grátis. Leva menos de um minuto, e depois o app te guia.',forgot:'Digite seu e-mail. Vamos mandar um link para você criar uma senha nova.'}[m];
+  $('#authbtn').textContent={in:'Entrar',up:'Criar conta',forgot:'Enviar link'}[m];
+  $('#forgot').hidden=m!=='in';amsg('')}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$('#authf').onsubmit=async e=>{e.preventDefault();if(!sb)return amsg('Não consegui carregar o sistema de login. Verifique a internet e recarregue a página.',true);
+  const email=$('#ae').value.trim(),pass=$('#ap').value,btn=$('#authbtn');
+  if(recovering){if(pass.length<6)return amsg('A senha precisa ter pelo menos 6 caracteres.',true);
+    btn.disabled=true;const {error}=await sb.auth.updateUser({password:pass});btn.disabled=false;
+    if(error)return amsg(trErr(error),true);recovering=false;const {data}=await sb.auth.getSession();if(data.session)startApp(data.session.user);return}
+  if(!/^\S+@\S+\.\S+$/.test(email))return amsg('Digite um e-mail válido.',true);
+  if(mode!=='forgot'&&pass.length<6)return amsg('A senha precisa ter pelo menos 6 caracteres.',true);
+  btn.disabled=true;amsg('Um instante…');
+  try{
+    if(mode==='in'){const {error}=await sb.auth.signInWithPassword({email,password:pass});if(error)throw error;amsg('')}
+    else if(mode==='up'){
+      const name=$('#an').value.trim();
+      const {data,error}=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:HERE,data:{display_name:name}}});
+      if(error)throw error;
+      if(!data.session)amsg('Conta criada! Enviamos um e-mail para '+email+'. Abra e toque no link para confirmar — depois é só entrar.');}
+    else{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:HERE});if(error)throw error;
+      amsg('Se esse e-mail tiver conta, o link chega em instantes. Confira também o spam.')}
+  }catch(err){amsg(trErr(err),true)}
+  btn.disabled=false};
+async function google(){if(!sb)return;const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:HERE}});if(error)amsg(trErr(error),true)}
+
+/* ---------- desfazer ---------- */
+function snap(){undoSnap=JSON.stringify(S)}
+function toast(msg,canUndo){
+  $('#toastt').textContent=msg;$('#undo').hidden=!canUndo;$('#toast').hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true},5000);
+}
+$('#undo').onclick=()=>{if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;save();render()}$('#toast').hidden=true};
+
+/* ---------- tarefas ---------- */
+function taskRow(t,ctx){
+  const a=area(t.area);
+  const big=t.size==='grande'&&!t.step;
+  const acts=ctx==='today'
+    ?`<button data-a="focus" data-id="${t.id}">Focar</button><button data-a="back" data-id="${t.id}">Pra caixa</button><button data-a="edit" data-id="${t.id}">Editar</button>`
+    :`<button data-a="totoday" data-id="${t.id}">Pra hoje</button><button data-a="edit" data-id="${t.id}">${big?'Quebrar':'Editar'}</button>`;
+  return `<div class="task">
+    <button class="chk" data-a="done" data-id="${t.id}" aria-label="Marcar como feita: ${esc(t.t)}"><span></span></button>
+    <div><div class="tt">${esc(t.t)}</div>
+      <div class="meta"><span><i class="dot" style="background:${a.c}"></i>${esc(a.n)}</span>
+        <span class="tag">${SIZES[t.size]||'pequena'}</span>
+        ${t.money?'<span class="tag money">R$ gera renda</span>':''}
+        ${t.carried&&ctx!=='today'?'<span class="tag">veio de outro dia — tudo bem</span>':''}
+        ${t.ex?'<span class="tag">exemplo</span>':''}</div></div>
+    <div class="acts">${acts}</div>
+    ${t.step?`<div class="step">Primeiro passo: <b>${esc(t.step)}</b></div>`:big?`<div class="step">Tarefa grande assusta. Toque em <b>Quebrar</b> e escolha só o primeiro passo.</div>`:''}
+  </div>`;
+}
+function toToday(id,asAnchor){
+  const t=S.tasks.find(x=>x.id===id);if(!t)return false;
+  const list=todays();const k=dayKey();
+  if(asAnchor||!list.some(x=>x.slot==='anchor')){
+    const old=list.find(x=>x.slot==='anchor');if(old&&asAnchor)old.slot='maybe';
+    t.status='today';t.slot='anchor';t.day=k;t.carried=false;return true}
+  if(list.filter(x=>x.slot==='maybe').length>=cap()){
+    toast('O dia de hoje já está cheio o bastante. Ela continua guardada na caixa.');return false}
+  t.status='today';t.slot='maybe';t.day=k;t.carried=false;return true;
+}
+
+/* ---------- HOJE ---------- */
+function renderHoje(){
+  const d=today();const list=todays();
+  const anchor=list.find(t=>t.slot==='anchor');const maybes=list.filter(t=>t.slot!=='anchor');
+  const doneToday=S.tasks.filter(t=>t.status==='done'&&t.doneDay===dayKey()).length+S.wins.filter(w=>w.day===dayKey()).length;
+  let h='';
+  if(!d.checked){
+    h+=`<div class="card"><h2>Como você acordou hoje?</h2>
+      <p class="hint">Não existe resposta certa. É só pra o dia caber em você — e não você caber no dia.</p>
+      <h3>Energia</h3><div class="choices">${ENERGY.map(([k,n])=>`<button data-a="energy" data-v="${k}" aria-pressed="${d.energy===k}">${n}</button>`).join('')}</div>
+      <h3>Ansiedade</h3><div class="choices">${MOOD.map(([k,n])=>`<button data-a="mood" data-v="${k}" aria-pressed="${d.mood===k}">${n}</button>`).join('')}</div>
+      ${d.mood==='muita'?`<p class="hint">Antes de qualquer tarefa, que tal 1 minuto respirando? <button class="link" data-a="breathe">Respirar agora</button></p>`:''}
+      <button class="btn" data-a="checkin">Começar meu dia</button></div>`;
+  }
+  h+=`<div class="card"><h2>Cuidar de mim primeiro</h2><p class="hint">Isso não é tarefa, é base. Marque o que já fez — o que não deu, tudo bem.</p>
+    <div class="care">${S.care.map((c,i)=>`<button data-a="care" data-v="${i}" aria-pressed="${d.care.includes(c)}">${esc(c)}</button>`).join('')}</div></div>`;
+  h+=`<div class="card anchor"><h2>Âncora do dia</h2><p class="hint">Uma só coisa. Se ela acontecer, o dia já valeu.</p>`;
+  h+=anchor?`<div class="list">${taskRow(anchor,'today')}</div>`
+    :`<div class="slot"><span>Ainda vazia. Dica: algo pequeno que gere renda, ou aquilo que está pesando há dias.</span><button class="btn" data-a="pick" data-v="anchor">Escolher da caixa</button></div>`;
+  h+=`</div><div class="card"><h2>Se der</h2><p class="hint">${cap()===1?'Hoje o combinado é leve: no máximo 1 extra. Descansar também é produtivo.':`Até ${cap()} coisas extras, só se sobrar energia. Não fazer também está certo.`}</p><div class="list">`;
+  h+=maybes.map(t=>taskRow(t,'today')).join('');
+  if(maybes.length<cap())h+=`<div class="slot"><span>Espaço livre</span><button class="ghost" data-a="pick" data-v="maybe">Escolher da caixa</button></div>`;
+  h+=`</div></div>`;
+  h+=`<div class="card"><h2>Fechar o dia</h2><p class="hint">${doneToday?`Hoje já tem coisa feita na sua lista "O que eu fiz". Isso é real.`:'Mesmo que pareça que nada saiu, você está aqui olhando pro seu dia. Isso conta.'} À noite, feche o dia: o que ficou volta pra caixa, sem culpa.</p>
+    <button class="ghost" data-a="closeday">Fechar o dia</button></div>`;
+  $('#v-hoje').innerHTML=h;
+}
+
+/* ---------- CAIXA ---------- */
+function renderCaixa(){
+  $('#adda').innerHTML=AREAS.map(a=>`<option value="${a.k}">${esc(a.n)}</option>`).join('');
+  if(!$('#adda').dataset.v)$('#adda').dataset.v='musica';$('#adda').value=$('#adda').dataset.v;
+  const inbox=S.tasks.filter(t=>t.status==='inbox');
+  $('#samplebar').innerHTML=S.tasks.some(t=>t.ex)?`<div class="sample"><span>As tarefas marcadas "exemplo" estão aqui só para mostrar como funciona.</span><button class="link" data-a="clearex">Apagar exemplos</button></div>`:'';
+  const fs=[['all','Tudo'],['money','R$ Gera renda'],['rapida','Rápidas (até 5 min)'],...AREAS.map(a=>[a.k,a.n])];
+  $('#filters').innerHTML=fs.map(([k,n])=>`<button data-a="filter" data-v="${k}" aria-pressed="${filter===k}">${esc(n)}</button>`).join('');
+  const shown=inbox.filter(t=>filter==='all'||(filter==='money'?t.money:filter==='rapida'?t.size==='rapida':t.area===filter))
+    .sort((a,b)=>(b.carried?1:0)-(a.carried?1:0));
+  $('#inbox').innerHTML=shown.length?shown.map(t=>taskRow(t,'inbox')).join('')
+    :`<p class="empty">${inbox.length?'Nada nesse filtro.':'A caixa está vazia. Que leveza.'}</p>`;
+}
+
+/* ---------- FOCO ---------- */
+let fId=null,fDur=15*60,fLeft=15*60,fRun=false,fTick=0,fEnd=0,fDone=false;
+function renderFoco(){
+  const list=todays();
+  if(!fId||!S.tasks.some(t=>t.id===fId&&t.status!=='done'))fId=(list.find(t=>t.slot==='anchor')||list[0]||{}).id||null;
+  const t=S.tasks.find(x=>x.id===fId);
+  const box=$('#focusbox');
+  if(!t){box.innerHTML=`<h2>Uma coisa de cada vez</h2><p class="hint">Escolha uma âncora em "Hoje" e volte aqui para focar só nela.</p><button class="btn" data-a="tab" data-v="hoje">Ir para Hoje</button>`;return}
+  const R=110,C=2*Math.PI*R,p=fLeft/fDur;
+  if(fDone){
+    box.innerHTML=`<h2>Como foi?</h2><p class="now">${esc(t.t)}</p><p class="hint">Qualquer resposta está certa.</p>
+     <div class="center"><button class="btn" data-a="fdone">Terminei</button><button class="ghost" data-a="fprog">Avancei um pouco</button><button class="ghost" data-a="fstuck">Travei</button></div>`;return}
+  box.innerHTML=`<p class="small">Agora é só isso:</p><p class="now">${esc(t.t)}</p>
+    ${t.step?`<p class="hint">Comece por: <b>${esc(t.step)}</b></p>`:''}
+    ${list.length>1?`<select id="fsel" aria-label="Trocar tarefa" style="max-width:420px;margin:6px auto">${list.map(x=>`<option value="${x.id}" ${x.id===fId?'selected':''}>${esc(x.t)}</option>`).join('')}</select>`:''}
+    <div class="ring"><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="${R}" fill="none" stroke="var(--card2)" stroke-width="14"/>
+     <circle id="arc" cx="120" cy="120" r="${R}" fill="none" stroke="var(--ultra)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg>
+     <div class="time" id="ftime">${Math.floor(fLeft/60)}:${pad(fLeft%60)}</div></div>
+    <div class="durs">${[5,15,25].map(m=>`<button data-a="fdur" data-v="${m}" aria-pressed="${fDur===m*60}">${m} min</button>`).join('')}</div>
+    <div class="center"><button class="btn" data-a="fgo">${fRun?'Pausar':fLeft<fDur?'Continuar':'Começar'}</button>
+     ${fRun||fLeft<fDur?'<button class="ghost" data-a="fstop">Parar por aqui</button>':''}</div>
+    <p class="hint" style="margin-top:14px">Não sabe por onde começar? Use 5 minutos. Começar é a parte mais difícil — e pode parar quando quiser.</p>`;
+  const sel=$('#fsel');if(sel)sel.onchange=()=>{fId=sel.value;resetTimer();renderFoco()};
+}
+function resetTimer(){clearInterval(fTick);fRun=false;fLeft=fDur;fDone=false}
+function tick(){
+  fLeft=Math.max(0,Math.round((fEnd-Date.now())/1000));
+  const el=$('#ftime'),arc=$('#arc');
+  if(el){el.textContent=Math.floor(fLeft/60)+':'+pad(fLeft%60);const C=2*Math.PI*110;arc.setAttribute('stroke-dashoffset',C*(1-fLeft/fDur))}
+  if(fLeft<=0){clearInterval(fTick);fRun=false;fDone=true;renderFoco()}
+}
+
+/* ---------- FEITOS ---------- */
+function renderFeitos(){
+  const keys=new Set();
+  S.tasks.forEach(t=>{if(t.status==='done')keys.add(t.doneDay)});S.wins.forEach(w=>keys.add(w.day));
+  for(const k in S.days)if(S.days[k].good)keys.add(k);
+  const ks=[...keys].sort().reverse().slice(0,21);
+  $('#days').innerHTML=ks.length?ks.map(k=>{
+    const items=[...S.tasks.filter(t=>t.status==='done'&&t.doneDay===k).map(t=>esc(t.t)),
+      ...S.wins.filter(w=>w.day===k).map(w=>esc(w.t)),
+      ...((S.days[k]&&S.days[k].care)||[]).map(c=>esc(c)+' <span class="small">(cuidado)</span>')];
+    const g=S.days[k]&&S.days[k].good;
+    return `<div class="card day"><h3>${k===dayKey()?'Hoje':esc(fmtDay(k))}</h3>${items.length?`<ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul>`:''}${g?`<div class="good">Algo bom: ${esc(g)}</div>`:''}</div>`}).join('')
+   :`<p class="empty">Aqui vai aparecer tudo o que você fizer. Sem números, sem metas — só a prova de que você está seguindo.</p>`;
+  $('#carelist').value=S.care.join('\n');
+}
+
+/* ---------- janelas ---------- */
+function open(html){$('#sheet').innerHTML=html;$('#ov').hidden=false;const f=$('#sheet').querySelector('input,textarea,select,button');if(f)f.focus()}
+function close(){$('#ov').hidden=true;$('#sheet').innerHTML=''}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
+
+function openEdit(id){
+  const t=S.tasks.find(x=>x.id===id);if(!t)return;
+  open(`<h2>Editar tarefa</h2><form id="ef">
+    <label for="et">O que é</label><input type="text" id="et" value="${esc(t.t)}">
+    <label for="es">Primeiro passo (bem pequeno, de 5 minutos)</label><input type="text" id="es" value="${esc(t.step)}" placeholder="ex.: abrir o arquivo / pegar o pincel / mandar 1 mensagem">
+    <label for="ea">Área</label><select id="ea">${AREAS.map(a=>`<option value="${a.k}" ${a.k===t.area?'selected':''}>${esc(a.n)}</option>`).join('')}</select>
+    <label for="ez">Tamanho</label><select id="ez">${Object.entries(SIZES).map(([k,n])=>`<option value="${k}" ${k===t.size?'selected':''}>${n}</option>`).join('')}</select>
+    <label class="toggle"><input type="checkbox" id="em" ${t.money?'checked':''}> Gera renda</label>
+    <div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn" type="submit">Salvar</button>
+     <span class="row"><button class="ghost" type="button" data-a="close">Cancelar</button><button class="link" type="button" data-a="del" data-id="${t.id}">Apagar</button></span></div></form>`);
+  $('#ef').onsubmit=e=>{e.preventDefault();snap();
+    t.t=$('#et').value.trim()||t.t;t.step=$('#es').value.trim();t.area=$('#ea').value;t.size=$('#ez').value;t.money=$('#em').checked;t.ex=false;
+    save();close();render()};
+}
+function openPick(slot){
+  const inbox=S.tasks.filter(t=>t.status==='inbox').sort((a,b)=>(b.money?1:0)-(a.money?1:0));
+  open(`<h2>${slot==='anchor'?'Escolher a âncora':'Escolher um extra'}</h2>
+   <p class="hint">${slot==='anchor'?'Pergunte: qual dessas, se eu fizer, vai me deixar mais leve hoje?':'Prefira algo rápido. Se nada chamar, tudo bem deixar vazio.'}</p>
+   <div class="list">${inbox.length?inbox.map(t=>`<div class="task" style="grid-template-columns:minmax(0,1fr) auto;padding-left:14px"><div><div class="tt">${esc(t.t)}</div><div class="meta"><span><i class="dot" style="background:${area(t.area).c}"></i>${esc(area(t.area).n)}</span>${t.money?'<span class="tag money">R$</span>':''}<span class="tag">${SIZES[t.size]}</span></div></div><div class="acts"><button data-a="choose" data-id="${t.id}" data-v="${slot}">Escolher</button></div></div>`).join('')
+     :'<p class="empty">A caixa está vazia. Escreva algo novo abaixo.</p>'}</div>
+   <form id="pf" class="row" style="margin-top:12px"><input type="text" id="pt" placeholder="Ou escreva uma nova" style="flex:1 1 200px"><button class="ghost" type="submit">Usar esta</button></form>
+   <div class="row" style="margin-top:10px"><button class="link" data-a="close">Fechar</button></div>`);
+  $('#pf').onsubmit=e=>{e.preventDefault();const v=$('#pt').value.trim();if(!v)return;
+    const t={id:uid(),t:v,area:'casa',size:'pequena',money:false,step:'',status:'inbox',created:dayKey()};S.tasks.push(t);
+    toToday(t.id,slot==='anchor');save();close();render()};
+}
+function openBreathe(){
+  open(`<h2>Vamos devagar</h2><p class="hint">Siga a bola: inspire enquanto ela cresce (4s), solte o ar enquanto ela diminui (6s). Faça umas 5 vezes.</p>
+   <div class="breath" id="bt">Inspire</div>
+   <h3 style="font-size:19px">Depois, escolha uma:</h3>
+   <ul class="tips">
+    <li><b>Diminua a tarefa</b> até ela ficar boba de tão pequena. "Abrir o caderno" já é uma tarefa.</li>
+    <li><b>5 coisas que você vê</b>, 4 que pode tocar, 3 que ouve, 2 cheiros, 1 gosto.</li>
+    <li><b>Água, janela, corpo</b>: beba um copo de água, olhe pra fora, alongue os ombros.</li>
+    <li><b>Mande pra amanhã</b>. Adiar com consciência é cuidado, não fracasso.</li>
+    <li><b>Fale com alguém</b> de confiança, ou com quem cuida do seu tratamento.</li></ul>
+   <p class="small">Se a angústia ficar forte demais, o CVV atende 24h e de graça pelo telefone 188 (Brasil).</p>
+   <div class="row" style="margin-top:10px"><button class="btn" data-a="close">Estou um pouco melhor</button></div>`);
+  clearTimeout(window._bt);let inn=true;const step=()=>{const b=$('#bt');if(!b)return;b.textContent=inn?'Inspire':'Solte';window._bt=setTimeout(()=>{inn=!inn;step()},inn?4000:6000)};step();
+}
+function openClose(){
+  const left=todays();
+  open(`<h2>Fechar o dia</h2>
+   <p class="hint">${left.length?`${left.length===1?'Uma coisa ficou':'Algumas coisas ficaram'} pra depois. Ela${left.length>1?'s voltam':' volta'} pra caixa e ficam esperando, sem pressa e sem culpa.`:'Tudo o que estava no dia foi cuidado. Que bom.'}</p>
+   <label for="gd">Uma coisa boa de hoje (pode ser pequenininha)</label>
+   <input type="text" id="gd" value="${esc(today().good||'')}" placeholder="ex.: o café da tarde, uma aluna que aprendeu, a cor que achei">
+   <div class="row" style="margin-top:14px"><button class="btn" data-a="doclose">Fechar e descansar</button><button class="ghost" data-a="close">Agora não</button></div>`);
+}
+
+/* ---------- ações ---------- */
+const A={
+  tab:v=>setTab(v),
+  breathe:()=>openBreathe(),
+  google:()=>google(),
+  forgot:()=>setMode('forgot'),
+  logout:async()=>{clearTimeout(pushT);if(ME&&!writing)await push();if(sb)await sb.auth.signOut();showAuth();setMode('in')},
+  wipe:()=>open(`<h2>Apagar meus dados?</h2><p class="hint">Todas as tarefas, cuidados e anotações desta conta serão apagados para sempre. Não dá para desfazer.</p><div class="row"><button class="btn" data-a="wipeyes">Sim, apagar tudo</button><button class="ghost" data-a="close">Cancelar</button></div>`),
+  wipeyes:async()=>{const keep=S.care;S=fresh();S.tasks=[];S.care=keep;save();close();render();toast('Pronto. Começo novo.')},
+  close:()=>close(),
+  energy:v=>{today().energy=v;save();renderHoje()},
+  mood:v=>{today().mood=v;save();renderHoje()},
+  checkin:()=>{const d=today();d.energy=d.energy||'media';d.mood=d.mood||'calma';d.checked=true;save();renderHoje();
+    toast(cap()===1?'Combinado: hoje é um dia leve. Uma âncora e, se der, mais uma coisinha.':'Bom começo. Agora escolha sua âncora.')},
+  care:v=>{const d=today(),c=S.care[v];d.care=d.care.includes(c)?d.care.filter(x=>x!==c):[...d.care,c];save();renderHoje()},
+  pick:v=>openPick(v),
+  choose:(v,id)=>{snap();if(toToday(id,v==='anchor')){save();close();render()}},
+  totoday:(v,id)=>{snap();if(toToday(id)){save();render();toast('Foi pra Hoje.',true)}},
+  back:(v,id)=>{snap();const t=S.tasks.find(x=>x.id===id);t.status='inbox';t.slot=null;save();render();toast('Voltou pra caixa. Ela espera por você.',true)},
+  done:(v,id)=>{snap();const t=S.tasks.find(x=>x.id===id);t.status='done';t.doneDay=dayKey();t.slot=null;
+    save();render();toast(['Feito. Respira e aproveita isso.','Pronto! Isso foi você.','Mais uma pincelada no dia.'][Math.floor(Math.random()*3)],true)},
+  edit:(v,id)=>openEdit(id),
+  del:(v,id)=>{snap();S.tasks=S.tasks.filter(t=>t.id!==id);save();close();render();toast('Tarefa apagada.',true)},
+  focus:(v,id)=>{fId=id;resetTimer();setTab('foco')},
+  filter:v=>{filter=v;renderCaixa()},
+  clearex:()=>{snap();S.tasks=S.tasks.filter(t=>!t.ex);save();render();toast('Exemplos apagados. Agora é tudo seu.',true)},
+  fdur:v=>{fDur=v*60;resetTimer();renderFoco()},
+  fgo:()=>{if(fRun){clearInterval(fTick);fRun=false}else{fEnd=Date.now()+fLeft*1000;fRun=true;fTick=setInterval(tick,500)}renderFoco()},
+  fstop:()=>{clearInterval(fTick);fRun=false;fDone=true;renderFoco()},
+  fdone:()=>{resetTimer();A.done(null,fId);renderFoco()},
+  fprog:()=>{const t=S.tasks.find(x=>x.id===fId);S.wins.push({id:uid(),t:'Avancei em: '+t.t,day:dayKey()});resetTimer();save();renderFoco();toast('Avançar conta. Fica registrado em "O que eu fiz".')},
+  fstuck:()=>{resetTimer();renderFoco();const t=S.tasks.find(x=>x.id===fId);openBreathe();if(t&&!t.step)toast('Depois de respirar, tente escrever um primeiro passo menor em Editar.')},
+  closeday:()=>openClose(),
+  doclose:()=>{snap();today().good=$('#gd').value.trim();for(const t of todays()){t.status='inbox';t.slot=null;t.carried=true}save();close();render();toast('Dia fechado. Boa noite'+(NAME?', '+NAME:'')+'. Amanhã a gente recomeça.',true)},
+  savecare:()=>{const l=$('#carelist').value.split('\n').map(s=>s.trim()).filter(Boolean);if(l.length){S.care=l.slice(0,10);save();render();toast('Cuidados salvos.')}},
+  copybk:async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Copiado. Cole num bloco de notas para guardar.')}catch(e){$('#backup').value=JSON.stringify(S);$('#backup').select();toast('Selecionei o texto: copie e guarde.')}},
+  restore:()=>{try{const n=JSON.parse($('#backup').value);if(!n.tasks)throw 0;snap();S=n;rollover();save();render();toast('Dados restaurados.',true)}catch(e){toast('Esse texto não parece uma cópia válida.')}},
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){e.preventDefault();A[b.dataset.a](b.dataset.v,b.dataset.id)}
+  const tb=e.target.closest('[data-tab]');if(tb)setTab(tb.dataset.tab);
+});
+$('#addf').onsubmit=e=>{e.preventDefault();
+  const lines=$('#addt').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
+  snap();const a=$('#adda').value,m=$('#addm').checked;$('#adda').dataset.v=a;
+  for(const l of lines)S.tasks.push({id:uid(),t:l.slice(0,200),area:a,size:'pequena',money:m,step:'',status:'inbox',created:dayKey()});
+  $('#addt').value='';$('#addm').checked=false;save();renderCaixa();
+  toast(lines.length>1?`${lines.length} coisas saíram da cabeça e foram pra caixa.`:'Guardado. Pode esquecer, a caixa lembra.',true)};
+$('#addt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))$('#addf').requestSubmit()});
+$('#winf').onsubmit=e=>{e.preventDefault();const v=$('#wint').value.trim();if(!v)return;S.wins.push({id:uid(),t:v.slice(0,200),day:dayKey()});$('#wint').value='';save();renderFeitos();toast('Anotado. Isso conta.')};
+
+function setTab(v){tab=v;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===v));
+  for(const s of ['hoje','caixa','foco','feitos'])$('#v-'+s).hidden=s!==v;render();window.scrollTo({top:0})}
+function render(){
+  const h=new Date().getHours();
+  $('#hello').textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+(NAME?', '+NAME:'');
+  const d=S.days[dayKey()];
+  $('#today-line').textContent=fmtDay(dayKey()).replace(/^./,c=>c.toUpperCase())+'. '+(d&&d.checked
+    ?(d.mood==='muita'?'Dia de ir com calma. Você não precisa dar conta de tudo.':d.energy==='baixa'?'Pouca energia: pouca coisa já está ótimo.':'Um passo de cada vez.')
+    :'Um dia de cada vez. Hoje não precisa ser perfeito — só precisa ter um começo.');
+  if(tab==='hoje')renderHoje();if(tab==='caixa')renderCaixa();if(tab==='foco')renderFoco();if(tab==='feitos')renderFeitos();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!ME)return;if(rollover()){save();render()}pull()});
+if(!sb){showAuth();amsg('Não consegui carregar o sistema de login. Verifique a internet e recarregue a página.',true)}
+else{
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==='PASSWORD_RECOVERY'){recovering=true;showAuth();$('#namebox').hidden=true;$('#emailbox').hidden=true;$('#passbox').hidden=false;$('#forgot').hidden=true;
+      $('#authh').textContent='Crie uma senha nova';$('#authp').textContent='Escolha uma senha com pelo menos 6 caracteres.';$('#authbtn').textContent='Salvar senha';$('#ap').autocomplete='new-password';return}
+    if(recovering)return;
+    if(session&&session.user)setTimeout(()=>startApp(session.user),0);else if(ev!=='INITIAL_SESSION'||!session)showAuth();
+  });
+  const err=new URLSearchParams(location.hash.slice(1)).get('error_description');if(err){showAuth();amsg('O link não funcionou ('+err+'). Tente de novo.',true)}
+}
+}
+</script>
+</body>
+</html>
