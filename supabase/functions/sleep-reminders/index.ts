@@ -1,4 +1,4 @@
-// Meu Dia — lembretes de sono por notificação (Web Push).
+// Meu Dia — lembretes por notificação (Web Push): sono, âncora do dia e hora da preocupação.
 // Chamado a cada 5 min pelo pg_cron (cabeçalho x-cron-secret) e pelo app
 // para enviar uma notificação de teste (token da pessoa logada).
 import webpush from "npm:web-push@3.6.7";
@@ -39,7 +39,7 @@ async function sendTo(userId: string, msg: Msg) {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ ...msg, url: SITE + "?tab=sono" }),
+        JSON.stringify({ ...msg, url: SITE + (msg.tag === "anchor" || msg.tag === "worry" ? "?tab=hoje" : "?tab=sono") }),
         { TTL: 1800, urgency: "normal" },
       );
       ok++;
@@ -76,15 +76,15 @@ async function runCron() {
     const slept = p.slept_night && p.slept_night.toISOString().slice(0, 10) === night;
     const last = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "");
 
-    if (!slept && p.winddown_min > 0 && last(p.last_winddown) !== night && inWin(n, Math.max(0, bed - p.winddown_min)) && n < bed) {
+    if (p.sleep_on && !slept && p.winddown_min > 0 && last(p.last_winddown) !== night && inWin(n, Math.max(0, bed - p.winddown_min)) && n < bed) {
       sent += await sendTo(p.user_id, { tag: "winddown", title: "Hora de desacelerar",
         body: `Daqui a ${p.winddown_min} min é hora de deitar (${fmt(p.bed_min)}). Luz baixa, celular longe e, se a cabeça estiver cheia, despeje as preocupações no app.` });
       await sql`update public.sleep_plan set last_winddown = ${night} where user_id = ${p.user_id}`;
-    } else if (!slept && last(p.last_bed) !== night && inWin(n, bed)) {
+    } else if (p.sleep_on && !slept && last(p.last_bed) !== night && inWin(n, bed)) {
       sent += await sendTo(p.user_id, { tag: "bed", title: "Hora de deitar",
         body: "Você combinou com você mesma(o) de dormir agora. O descanso de hoje é o foco e a calma de amanhã." });
       await sql`update public.sleep_plan set last_bed = ${night} where user_id = ${p.user_id}`;
-    } else if (!slept && last(p.last_nudge) !== night && inWin(n, bed + 30)) {
+    } else if (p.sleep_on && !slept && last(p.last_nudge) !== night && inWin(n, bed + 30)) {
       sent += await sendTo(p.user_id, { tag: "nudge", title: "Ainda acordada(o)?",
         body: "Sem bronca, só um lembrete gentil. Se não está conseguindo largar o dia, abra o app: tem uma respiração e um lugar pra deixar as preocupações." });
       await sql`update public.sleep_plan set last_nudge = ${night} where user_id = ${p.user_id}`;
@@ -93,6 +93,26 @@ async function runCron() {
       sent += await sendTo(p.user_id, { tag: "morning", title: "Bom dia",
         body: "Antes do celular: abra a janela ou pegue 10 minutos de sol. A luz da manhã ajusta o relógio do corpo e ajuda o sono de hoje à noite." });
       await sql`update public.sleep_plan set last_morning = ${now.date} where user_id = ${p.user_id}`;
+    }
+    if (p.anchor_on && last(p.last_anchor) !== now.date && inWin(now.min, p.anchor_min)) {
+      const st = await sql`select t->>'t' as t, t->>'status' as status from public.user_state s,
+        jsonb_array_elements(coalesce(s.state->'tasks','[]'::jsonb)) t
+        where s.user_id = ${p.user_id} and t->>'slot' = 'anchor' and t->>'day' = ${now.date} limit 1`;
+      const a = st[0];
+      const dn = await sql`select count(*)::int as c from public.user_state s,
+        jsonb_array_elements(coalesce(s.state->'tasks','[]'::jsonb)) t
+        where s.user_id = ${p.user_id} and t->>'doneDay' = ${now.date}`;
+      if (a || dn[0].c === 0) {
+        sent += await sendTo(p.user_id, a
+          ? { tag: "anchor", title: "Sua âncora de hoje", body: `${String(a.t).slice(0, 120)} — que tal só o primeiro passo, por 5 minutos?` }
+          : { tag: "anchor", title: "Escolher a âncora", body: "Ainda não tem âncora hoje. Uma coisa só, pequena, já faz o dia valer." });
+      }
+      await sql`update public.sleep_plan set last_anchor = ${now.date} where user_id = ${p.user_id}`;
+    }
+    if (p.worry_on && last(p.last_worry) !== now.date && inWin(now.min, p.worry_min)) {
+      sent += await sendTo(p.user_id, { tag: "worry", title: "Hora da preocupação",
+        body: "Seus 15 minutos para olhar as preocupações guardadas. Depois disso, elas podem esperar até amanhã." });
+      await sql`update public.sleep_plan set last_worry = ${now.date} where user_id = ${p.user_id}`;
     }
   }
   return { plans: plans.length, sent };

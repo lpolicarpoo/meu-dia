@@ -26,6 +26,7 @@
 --ok:light-dark(#2f7d5b,#7fd3aa)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -132,6 +133,17 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .msg.err:not(:empty){background:color-mix(in srgb,#c2416b 16%,var(--bg))}
 .out{background:none;border:2px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;min-height:44px}
 #app[hidden],#auth[hidden]{display:none}
+.mic{background:var(--card2);border:0;border-radius:12px;min-height:44px;padding:9px 14px;font-weight:700;display:inline-flex;gap:6px;align-items:center}
+.mic[aria-pressed=true]{background:#c2416b;color:#fff}
+.mic[aria-pressed=true]::before{content:"";width:10px;height:10px;border-radius:50%;background:#fff;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.days7{display:flex;gap:4px;flex-wrap:wrap}
+.days7 button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:14px}
+.days7 button[aria-pressed=true]{background:var(--ultra);border-color:var(--ultra);color:var(--bg)}
+.worry{background:var(--bg);border-radius:12px;padding:10px 12px;display:grid;gap:4px}
+.consent{font-weight:400!important;align-items:flex-start;font-size:14px!important;line-height:1.4}
+.consent input{flex:none;margin-top:2px}
+.danger{color:#c2416b}
 .night{background:var(--band);color:#fff}.night .hint{color:rgba(255,255,255,.85)}
 .night .btn{background:#fff;color:var(--band)}
 .night .link{color:var(--sun)}
@@ -180,12 +192,13 @@ input[type=time]{width:100%;background:var(--bg);border:2px solid var(--line);bo
       <div id="namebox" hidden><label for="an">Como você quer ser chamada(o)?</label><input type="text" id="an" autocomplete="given-name" maxlength="40"></div>
       <div id="emailbox"><label for="ae">E-mail</label><input type="text" inputmode="email" id="ae" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
       <div id="passbox"><label for="ap">Senha</label><input type="password" id="ap" autocomplete="current-password" minlength="6"></div>
+      <div id="consentbox" hidden style="margin-top:12px"><label class="toggle consent"><input type="checkbox" id="acon"> <span>Li e concordo com a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> e autorizo o uso dos meus dados de bem-estar (energia, ansiedade, sono) apenas para o app funcionar para mim.</span></label></div>
       <button class="btn" type="submit" id="authbtn" style="width:100%;margin-top:16px">Entrar</button>
     </form>
     <button class="link" type="button" data-a="forgot" id="forgot">Esqueci minha senha</button>
     <div class="msg" id="authmsg" role="status"></div>
   </div>
-  <p class="small" style="text-align:center">Meu Dia é um apoio de organização. Não substitui o acompanhamento com seu psiquiatra ou terapeuta.</p>
+  <p class="small" style="text-align:center">Meu Dia é um apoio de organização. Não substitui o acompanhamento com seu psiquiatra ou terapeuta. <a href="privacidade.html">Privacidade</a></p>
 </div></div>
 
 <div id="app" hidden>
@@ -210,6 +223,7 @@ input[type=time]{width:100%;background:var(--bg);border:2px solid var(--line);bo
           <select id="adda" aria-label="Categoria"></select>
           <label class="toggle"><input type="checkbox" id="addm"> Gera renda</label>
           <button class="btn" type="submit">Guardar na caixa</button>
+          <button class="mic" type="button" data-a="mic" data-v="addt" aria-pressed="false" hidden>Falar</button>
         </div>
         <div class="row" id="newarea" hidden>
           <input type="text" id="nan" maxlength="30" placeholder="Nome da nova categoria (ex.: Estudos, Filhos, Saúde)" style="flex:1 1 220px">
@@ -217,6 +231,7 @@ input[type=time]{width:100%;background:var(--bg);border:2px solid var(--line);bo
         </div>
       </form>
     </div>
+    <div class="card" id="routines"></div>
     <div id="samplebar"></div>
     <div class="filters" id="filters"></div>
     <div class="list" id="inbox"></div>
@@ -242,6 +257,7 @@ input[type=time]{width:100%;background:var(--bg);border:2px solid var(--line);bo
       <details>
         <summary>Ajustes e cópia de segurança</summary>
         <p class="small" id="whoami"></p>
+        <div id="remset"></div>
         <div id="myareas"></div>
         <label class="small" for="carelist">Seus cuidados diários (um por linha). Não são tarefas — são o chão que segura o resto.</label>
         <textarea id="carelist"></textarea>
@@ -254,6 +270,8 @@ input[type=time]{width:100%;background:var(--bg);border:2px solid var(--line);bo
         </div>
         <p class="small" style="margin-top:18px">Quer recomeçar do zero? Isso apaga todas as suas tarefas e anotações.</p>
         <button class="ghost" data-a="wipe">Apagar meus dados</button>
+        <p class="small" style="margin-top:18px">Excluir a conta apaga para sempre seu login e tudo o que está nela. Isso também retira o seu consentimento de uso dos dados. <a href="privacidade.html">Ler a Política de Privacidade</a></p>
+        <button class="ghost danger" data-a="delacc">Excluir minha conta</button>
       </details>
     </div>
   </section>
@@ -300,9 +318,10 @@ function addArea(name){
 function fresh(){
   return {v:1,at:0,tasks:[],areas:[],
    care:['Tomar o remédio no horário','Beber um copo de água','Comer algo de verdade','Sair no sol 10 min','Mexer o corpo um pouco'],
-   days:{},wins:[],sleep:{wake:'07:00',bed:'23:00',wind:45,notify:false,morning:false},sleepLog:{},worries:[]};
+   days:{},wins:[],routines:[],rem:{anchorOn:false,anchor:'10:00',worryOn:false,worry:'18:00'},sleep:{wake:'07:00',bed:'23:00',wind:45,notify:false,morning:false},sleepLog:{},worries:[]};
 }
 let S=fresh();
+let gate=false;
 let tab='hoje',filter='all',undoSnap=null,toastTimer=0;
 
 function today(){const k=dayKey();if(!S.days[k])S.days[k]={care:[]};return S.days[k]}
@@ -314,8 +333,83 @@ function rollover(){
   S.wins=S.wins.filter(w=>w.day>=ck);
   for(const d in S.days)if(d<ck)delete S.days[d];
   for(const d in (S.sleepLog||{}))if(d<ck)delete S.sleepLog[d];
-  return moved;
+  S.worries=(S.worries||[]).filter(w=>!(w.done&&w.day<ck));
+  return genRoutines()||moved;
 }
+/* ---------- coisas que se repetem ---------- */
+const WD=['dom','seg','ter','qua','qui','sex','sáb'];
+function due(r,d){if(r.f==='dia')return true;if(r.f==='semana')return (r.days||[]).includes(d.getDay());
+  const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()===Math.min(+r.dom||1,last)}
+function genRoutines(){
+  S.routines=S.routines||[];const k=dayKey(),d=new Date();let ch=false;
+  for(const r of S.routines){if(!due(r,d)||r.last===k)continue;r.last=k;ch=true;
+    if(!S.tasks.some(t=>t.rid===r.id&&t.status!=='done'))S.tasks.push({id:uid(),t:r.t,area:r.area,size:'pequena',money:!!r.money,step:'',status:'inbox',created:k,rid:r.id})}
+  return ch;
+}
+const rdesc=r=>r.f==='dia'?'todo dia':r.f==='semana'?((r.days||[]).length===7?'todo dia':(r.days||[]).slice().sort().map(i=>WD[i]).join(', ')):'todo mês, dia '+r.dom;
+let rDays=[new Date().getDay()];
+function renderRoutines(){
+  const rs=S.routines||[];
+  $('#routines').innerHTML=`<details ${rs.length?'':'open'}><summary>Coisas que se repetem (${rs.length})</summary>
+    <p class="hint">Contas, aulas, regar as plantas, tomar o remédio da semana… Cadastre uma vez: no dia certo ela aparece sozinha aqui na caixa. Sua memória não precisa carregar isso.</p>
+    ${rs.length?`<div class="list" style="margin-bottom:12px">${rs.map(r=>`<div class="worry"><div><i class="dot" style="background:${area(r.area).c}"></i><b>${esc(r.t)}</b>${r.money?' <span class="tag money">R$</span>':''}</div><div class="row" style="justify-content:space-between"><span class="small">${esc(rdesc(r))}</span><button class="link" data-a="rmroutine" data-v="${esc(r.id)}">Remover</button></div></div>`).join('')}</div>`:''}
+    <div class="add">
+      <input type="text" id="rt" maxlength="200" placeholder="ex.: pagar o aluguel, preparar a aula de canto">
+      <div class="row"><select id="rf"><option value="dia">Todo dia</option><option value="semana" selected>Em alguns dias da semana</option><option value="mes">Uma vez por mês</option></select>
+        <select id="ra">${allAreas().map(a=>`<option value="${esc(a.k)}">${esc(a.n)}</option>`).join('')}</select></div>
+      <div class="days7" id="rdw">${WD.map((n,i)=>`<button type="button" data-a="rday" data-v="${i}" aria-pressed="${rDays.includes(i)}" aria-label="${n}">${n[0].toUpperCase()}</button>`).join('')}</div>
+      <div id="rdmw" hidden><label class="small" for="rdm">Em que dia do mês?</label><input type="text" inputmode="numeric" id="rdm" value="10" style="max-width:120px"></div>
+      <div class="row"><label class="toggle"><input type="checkbox" id="rm"> Gera renda</label><button class="ghost" type="button" data-a="addroutine">Adicionar</button></div>
+    </div></details>`;
+  const rf=$('#rf');rf.onchange=()=>{$('#rdw').hidden=rf.value!=='semana';$('#rdmw').hidden=rf.value!=='mes'};
+}
+
+/* ---------- falar (ditado) ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,recBtn=null;
+function dictate(id,btn){
+  if(rec){rec.stop();return}
+  const el=$('#'+id);if(!SR||!el)return;
+  rec=new SR();rec.lang='pt-BR';rec.continuous=true;rec.interimResults=false;recBtn=btn;
+  btn.setAttribute('aria-pressed','true');btn.textContent='Ouvindo… toque para parar';
+  rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){const t=e.results[i][0].transcript.trim();if(t){const v=el.value.replace(/\s+$/,'');el.value=(v?v+'\n':'')+t.charAt(0).toUpperCase()+t.slice(1)}}};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Sem acesso ao microfone. Libere nas configurações do navegador, ou use o microfone do teclado.');};
+  rec.onend=()=>{rec=null;if(recBtn){recBtn.setAttribute('aria-pressed','false');recBtn.textContent='Falar'}};
+  try{rec.start()}catch(e){rec=null;btn.setAttribute('aria-pressed','false');btn.textContent='Falar'}
+}
+function micInit(){document.querySelectorAll('[data-a=mic]').forEach(b=>b.hidden=!SR)}
+
+/* ---------- hora da preocupação ---------- */
+let worryOpen=false;
+function rem(){S.rem=Object.assign({anchorOn:false,anchor:'10:00',worryOn:false,worry:'18:00'},S.rem||{});
+  S.worries=(S.worries||[]).map(w=>w.id?w:{id:uid(),t:w.t,day:w.day,done:false});return S.rem}
+function worryCard(){
+  const r=rem(),ws=S.worries.filter(w=>!w.done);const n=nowMin(),wt=hm(r.worry);
+  const inTime=r.worryOn&&n>=wt&&n<wt+30;
+  if(!ws.length&&!inTime)return '';
+  const open=worryOpen||inTime;
+  let h=`<div class="card"><h2>${open?'Hora da preocupação':'Preocupações guardadas'}</h2>`;
+  if(!open)h+=`<p class="hint">${ws.length===1?'Uma preocupação está guardada':ws.length+' preocupações estão guardadas'} para ${r.worryOn?'as '+esc(r.worry):'a sua hora da preocupação'}. Até lá, elas não precisam de você. Se voltarem à cabeça, diga a si mesma(o): "anotado, vejo depois".</p>
+    <div class="row"><button class="ghost" data-a="worryopen">Olhar agora</button>${r.worryOn?'':'<button class="link" data-a="worrysetup">Marcar um horário fixo</button>'}</div>`;
+  else h+=`<p class="hint">Uns 15 minutos, uma por vez. Para cada uma, pergunte: <b>isso está acontecendo agora ou é um "e se"?</b> <b>Dá pra fazer alguma coisa?</b> Se der, vira tarefa. Se não der, você já pensou nisso hoje e pode soltar.</p>
+    ${ws.length?`<div class="list">${ws.map(w=>`<div class="worry"><div>${esc(w.t)}</div><div class="row"><button class="ghost" data-a="worrytask" data-v="${esc(w.id)}">Dá pra agir: vira tarefa</button><button class="link" data-a="worrylet" data-v="${esc(w.id)}">Soltar</button></div></div>`).join('')}</div>`:'<p class="hint">Nada guardado. Que bom.</p>'}
+    <div class="row" style="margin-top:10px"><button class="link" data-a="worryclose">Terminar por hoje</button></div>`;
+  return h+`</div>`;
+}
+function remHTML(){
+  const r=rem(),sp=sleep();const on=sp.notify&&pushOK()&&Notification.permission==='granted';
+  return `<h3 style="font-size:19px;margin:6px 0">Lembretes</h3>
+   <p class="small">${on?'Notificações ligadas neste aparelho.':pushOK()?'Notificações desligadas neste aparelho.':isIOS&&!standalone()?'No iPhone, adicione o app à Tela de Início (Compartilhar → Adicionar à Tela de Início) para receber lembretes.':'Este navegador não aceita notificações.'}
+   ${pushOK()?(on?' <button class="link" data-a="pushoff">Desligar</button>':' <button class="link" data-a="pushon">Ativar</button>'):''}</p>
+   <div class="row"><label class="toggle"><input type="checkbox" id="ranc" ${r.anchorOn?'checked':''}> Lembrar da âncora às</label><input type="time" id="rancT" value="${esc(r.anchor)}" style="max-width:150px"></div>
+   <div class="row"><label class="toggle"><input type="checkbox" id="rwor" ${r.worryOn?'checked':''}> Hora da preocupação às</label><input type="time" id="rworT" value="${esc(r.worry)}" style="max-width:150px"></div>
+   <p class="small">A hora da preocupação é uma técnica da terapia para ansiedade: em vez de lutar contra a preocupação o dia todo, você a adia para um horário fixo de 15 minutos. Evite o horário de deitar.</p>`;
+}
+function bindRem(){
+  const f=()=>{const r=rem();r.anchorOn=$('#ranc').checked;r.anchor=$('#rancT').value||r.anchor;r.worryOn=$('#rwor').checked;r.worry=$('#rworT').value||r.worry;save();syncPlan();
+    if((r.anchorOn||r.worryOn)&&!sleep().notify&&pushOK())toast('Para receber o aviso no celular, toque em "Ativar" logo acima.')};
+  ['#ranc','#rancT','#rwor','#rworT'].forEach(s=>{const e=$(s);if(e)e.onchange=f});
+}
+
 function cap(){const d=today();if(d.mood==='muita'||d.energy==='baixa'||d.sleepq==='mal')return 1;if(d.energy==='boa')return 3;return 2}
 const todays=()=>S.tasks.filter(t=>t.status==='today');
 
@@ -357,6 +451,12 @@ function startApp(user){
   $('#auth').hidden=true;$('#app').hidden=false;$('#outbtn').hidden=false;
   $('#whoami').textContent='Conectada(o) como '+(user.email||'');
   sleep();
+  rem();
+  if(!m.consent_at)setTimeout(()=>{gate=true;open(`<h2>Antes de continuar</h2>
+    <p class="hint">O Meu Dia guarda informações sobre seu bem-estar, como energia, ansiedade e sono. Pela lei (LGPD), esses são dados sensíveis de saúde, e só usamos com a sua autorização.</p>
+    <ul class="tips"><li>Seus dados servem só para o app funcionar para você.</li><li>Nada de anúncios, venda de dados ou rastreadores.</li><li>Você pode copiar ou excluir tudo quando quiser.</li></ul>
+    <p class="small"><a href="privacidade.html" target="_blank" rel="noopener">Ler a Política de Privacidade completa</a></p>
+    <div class="row" style="margin-top:12px"><button class="btn" data-a="consentyes">Concordo e quero continuar</button><button class="link" data-a="consentno">Não concordo (sair)</button></div>`)},50);
   const qt=new URLSearchParams(location.search).get('tab');
   setTab(['hoje','caixa','foco','sono','feitos'].includes(qt)?qt:'hoje');pull().then(pullPlan);
 }
@@ -374,7 +474,7 @@ function amsg(t,err){const m=$('#authmsg');m.textContent=t||'';m.className='msg'
 function trErr(e){const t=e&&e.message||'';if(PT[t])return PT[t];if(/at least 6/i.test(t))return 'A senha precisa ter pelo menos 6 caracteres.';if(/rate limit|too many|seconds/i.test(t))return 'Muitas tentativas seguidas. Espere um minutinho e tente de novo.';if(/provider is not enabled/i.test(t))return 'O login com Google ainda não foi ativado neste site. Use e-mail e senha por enquanto.';return 'Algo deu errado: '+t}
 function setMode(m){mode=m;recovering=false;
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
-  $('#namebox').hidden=m!=='up';$('#emailbox').hidden=false;$('#passbox').hidden=m==='forgot';
+  $('#namebox').hidden=m!=='up';$('#consentbox').hidden=m!=='up';$('#emailbox').hidden=false;$('#passbox').hidden=m==='forgot';
   $('#ap').autocomplete=m==='up'?'new-password':'current-password';
   $('#authh').textContent={in:'Que bom te ver',up:'Criar sua conta',forgot:'Recuperar a senha'}[m];
   $('#authp').textContent={in:'Entre para ver seu dia. Seus dados ficam guardados só na sua conta.',up:'É grátis. Leva menos de um minuto, e depois o app te guia.',forgot:'Digite seu e-mail. Vamos mandar um link para você criar uma senha nova.'}[m];
@@ -393,7 +493,8 @@ $('#authf').onsubmit=async e=>{e.preventDefault();if(!sb)return amsg('Não conse
     if(mode==='in'){const {error}=await sb.auth.signInWithPassword({email,password:pass});if(error)throw error;amsg('')}
     else if(mode==='up'){
       const name=$('#an').value.trim();
-      const {data,error}=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:HERE,data:{display_name:name}}});
+      if(!$('#acon').checked){btn.disabled=false;return amsg('Para criar a conta, leia e aceite a Política de Privacidade.',true)}
+      const {data,error}=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:HERE,data:{display_name:name,consent_at:new Date().toISOString(),consent_version:'2026-12-07'}}});
       if(error)throw error;
       if(!data.session)amsg('Conta criada! Enviamos um e-mail para '+email+'. Abra e toque no link para confirmar — depois é só entrar.');}
     else{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:HERE});if(error)throw error;
@@ -424,7 +525,7 @@ function taskRow(t,ctx){
         <span class="tag">${SIZES[t.size]||'pequena'}</span>
         ${t.money?'<span class="tag money">R$ gera renda</span>':''}
         ${t.carried&&ctx!=='today'?'<span class="tag">veio de outro dia — tudo bem</span>':''}
-        ${t.ex?'<span class="tag">exemplo</span>':''}</div></div>
+        ${t.rid?'<span class="tag">se repete</span>':''}${t.ex?'<span class="tag">exemplo</span>':''}</div></div>
     <div class="acts">${acts}</div>
     ${t.step?`<div class="step">Primeiro passo: <b>${esc(t.step)}</b></div>`:big?`<div class="step">Tarefa grande assusta. Toque em <b>Quebrar</b> e escolha só o primeiro passo.</div>`:''}
   </div>`;
@@ -461,6 +562,7 @@ function renderHoje(){
       ${d.mood==='muita'?`<p class="hint">Antes de qualquer tarefa, que tal 1 minuto respirando? <button class="link" data-a="breathe">Respirar agora</button></p>`:''}
       <button class="btn" data-a="checkin">Começar meu dia</button></div>`;
   }
+  h+=worryCard();
   h+=`<div class="card"><h2>Cuidar de mim primeiro</h2><p class="hint">Isso não é tarefa, é base. Marque o que já fez — o que não deu, tudo bem.</p>
     <div class="care">${S.care.map((c,i)=>`<button data-a="care" data-v="${i}" aria-pressed="${d.care.includes(c)}">${esc(c)}</button>`).join('')}</div></div>`;
   h+=`<div class="card anchor"><h2>Âncora do dia</h2><p class="hint">Uma só coisa. Se ela acontecer, o dia já valeu.</p>`;
@@ -488,10 +590,14 @@ const RITUAL=['Diminuir as luzes da casa','Celular carregando longe da cama','De
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let planBusy=false,planAgain=false;
 async function syncPlan(){
-  if(!ME||!sb)return;const sp=sleep();const n=nightKey();
+  if(!ME||!sb)return;if(planBusy){planAgain=true;return}planBusy=true;try{await syncPlanNow()}finally{planBusy=false;if(planAgain){planAgain=false;syncPlan()}}
+}
+async function syncPlanNow(){const sp=sleep();const n=nightKey();
   await sb.from('sleep_plan').upsert({user_id:ME,wake_min:hm(sp.wake),bed_min:hm(sp.bed),winddown_min:sp.wind,tz:TZ,notify:!!sp.notify,morning:!!sp.morning,
-    slept_night:S.sleepLog[n]?n:null,updated_at:new Date().toISOString()});
+    slept_night:S.sleepLog[n]?n:null,sleep_on:sp.sleepOn!==false,anchor_on:!!rem().anchorOn,anchor_min:hm(S.rem.anchor),worry_on:!!S.rem.worryOn,worry_min:hm(S.rem.worry),
+    updated_at:new Date().toISOString()});
 }
 const VAPID='BKbX2NGNuJ4i3PTQHRADaCdIk0CofSj2yjz_QA5jQ821kQ0bQrxpl3r1tysRFG9WCl6iS82O_tMehfNj3PZN0Zo';
 function b64u(s){const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
@@ -511,11 +617,11 @@ async function dropPush(){
 }
 async function pullPlan(){
   if(!ME||!sb)return;
-  const {data}=await sb.from('sleep_plan').select('wake_min,bed_min,winddown_min,notify,morning').eq('user_id',ME).maybeSingle();
+  const {data}=await sb.from('sleep_plan').select('wake_min,bed_min,winddown_min,notify,morning,sleep_on,anchor_on,anchor_min,worry_on,worry_min').eq('user_id',ME).maybeSingle();
   const sp=sleep();
-  if(data){sp.wake=mh(data.wake_min);sp.bed=mh(data.bed_min);sp.wind=data.winddown_min;sp.notify=data.notify;sp.morning=data.morning;save(true)}
+  if(data){sp.wake=mh(data.wake_min);sp.bed=mh(data.bed_min);sp.wind=data.winddown_min;sp.notify=data.notify;sp.morning=data.morning;sp.sleepOn=data.sleep_on;const r=rem();r.anchorOn=data.anchor_on;r.anchor=mh(data.anchor_min);r.worryOn=data.worry_on;r.worry=mh(data.worry_min);save(true)}
   if(sp.notify&&pushOK()&&Notification.permission==='granted')enablePush(true).catch(()=>{});
-  if(tab==='sono'||tab==='hoje')render();
+  render();
 }
 function renderSono(){
   const sp=sleep();const n=nightKey();const slept=S.sleepLog[n];
@@ -542,7 +648,8 @@ function renderSono(){
   else if(!pushOK())h+=`<p class="hint">Este navegador não aceita notificações. Tente pelo Chrome, Edge ou Firefox, ou no celular com o app adicionado à tela de início.</p>`;
   else{
     const on=sp.notify&&Notification.permission==='granted';
-    h+=`<p class="hint">${on?'Ligados neste aparelho.':'Desligados.'} Você recebe no máximo três por noite: na hora de desacelerar, na hora de deitar e, se ainda não tiver tocado em "Vou dormir", um último lembrete gentil 30 minutos depois. Nada de alarme insistente: isso só aumentaria a ansiedade.</p>
+    h+=`<p class="hint">${on?'Notificações ligadas neste aparelho.':'Notificações desligadas.'} Nos lembretes de sono, você recebe no máximo três por noite: na hora de desacelerar, na hora de deitar e, se ainda não tiver tocado em "Vou dormir", um último lembrete gentil 30 minutos depois. Nada de alarme insistente: isso só aumentaria a ansiedade.</p>
+      <label class="toggle"><input type="checkbox" id="ssleep" ${sp.sleepOn!==false?'checked':''}> Lembretes de desacelerar e de deitar</label>
       <label class="toggle"><input type="checkbox" id="smorn" ${sp.morning?'checked':''}> Também me lembrar de pegar luz do sol ao acordar</label>
       <div class="row" style="margin-top:8px">${on?`<button class="ghost" data-a="testpush">Enviar um teste</button><button class="link" data-a="pushoff">Desligar lembretes</button>`:`<button class="btn" data-a="pushon">Ativar lembretes</button>`}</div>
       ${Notification.permission==='denied'?`<p class="small">As notificações estão bloqueadas para este site. Libere nas configurações do navegador e tente de novo.</p>`:''}`;
@@ -554,8 +661,8 @@ function renderSono(){
   h+=`<div class="card"><h2>Despejar as preocupações</h2>
     <p class="hint">Na ansiedade, a cabeça fica repetindo o que não pode esquecer. Escrever tira esse peso da memória e ajuda a adormecer mais rápido. Uma coisa por linha.</p>
     <textarea id="wor" placeholder="ex.: mandar o orçamento pra escola&#10;medo de não dar conta da semana"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn" data-a="wortask">Virar tarefas para amanhã</button><button class="ghost" data-a="worlet">Só guardar e soltar</button></div>
-    <p class="small">"Virar tarefas" manda pra caixa de pendências. "Guardar e soltar" é pro que não depende de você agora: fica anotado e você deixa ir.</p></div>`;
+    <div class="row" style="margin-top:8px"><button class="btn" data-a="wortask">Virar tarefas para amanhã</button><button class="ghost" data-a="worlet">Guardar pra hora da preocupação</button><button class="mic" type="button" data-a="mic" data-v="wor" aria-pressed="false" hidden>Falar</button></div>
+    <p class="small">"Virar tarefas" manda pra caixa de pendências. "Guardar pra hora da preocupação" é pro que não depende de você agora: fica guardado e você olha num horário combinado, não na cama.</p></div>`;
   h+=`<div class="card"><details><summary>Deitei e não consigo dormir</summary>
     <ul class="tips">
       <li><b>Não olhe o relógio.</b> Fazer conta de quantas horas faltam acorda o cérebro.</li>
@@ -569,6 +676,8 @@ function renderSono(){
     <div class="nights">${ks.map(k=>`<div>${parseDay(k).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}<b>${S.sleepLog[k]?esc(S.sleepLog[k]):'—'}</b></div>`).join('')}</div></div>`;
   $('#v-sono').innerHTML=h;
   const sm=$('#smorn');if(sm)sm.onchange=()=>{sp.morning=sm.checked;save();syncPlan()};
+  const ss=$('#ssleep');if(ss)ss.onchange=()=>{sp.sleepOn=ss.checked;save();syncPlan()};
+  micInit();
 }
 
 /* ---------- CAIXA ---------- */
@@ -576,6 +685,7 @@ function renderCaixa(){
   const cur=$('#adda').dataset.v;
   $('#adda').innerHTML=areaOpts(allAreas().some(a=>a.k===cur)?cur:AREAS[0].k);
   $('#adda').dataset.v=$('#adda').value;$('#newarea').hidden=true;
+  renderRoutines();micInit();
   const inbox=S.tasks.filter(t=>t.status==='inbox');
   $('#samplebar').innerHTML=S.tasks.some(t=>t.ex)?`<div class="sample"><span>As tarefas marcadas "exemplo" estão aqui só para mostrar como funciona.</span><button class="link" data-a="clearex">Apagar exemplos</button></div>`:'';
   const fs=[['all','Tudo'],['money','R$ Gera renda'],['rapida','Rápidas (até 5 min)'],...allAreas().map(a=>[a.k,a.n])];
@@ -632,6 +742,7 @@ function renderFeitos(){
     return `<div class="card day"><h3>${k===dayKey()?'Hoje':esc(fmtDay(k))}</h3>${items.length?`<ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul>`:''}${g?`<div class="good">Algo bom: ${esc(g)}</div>`:''}</div>`}).join('')
    :`<p class="empty">Aqui vai aparecer tudo o que você fizer. Sem números, sem metas — só a prova de que você está seguindo.</p>`;
   $('#carelist').value=S.care.join('\n');
+  $('#remset').innerHTML=remHTML();bindRem();
   const my=S.areas||[];
   $('#myareas').innerHTML=my.length?`<p class="small">Suas categorias:</p><div class="list">${my.map(a=>`<div class="row" style="justify-content:space-between"><span><i class="dot" style="background:${a.c}"></i>${esc(a.n)}</span><button class="link" data-a="rmarea" data-v="${esc(a.k)}">Remover</button></div>`).join('')}</div>`:'';
 }
@@ -639,8 +750,8 @@ function renderFeitos(){
 /* ---------- janelas ---------- */
 function open(html){$('#sheet').innerHTML=html;$('#ov').hidden=false;const f=$('#sheet').querySelector('input,textarea,select,button');if(f)f.focus()}
 function close(){$('#ov').hidden=true;$('#sheet').innerHTML=''}
-$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&!gate)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden&&!gate)close()});
 
 function openEdit(id){
   const t=S.tasks.find(x=>x.id===id);if(!t)return;
@@ -680,9 +791,11 @@ function openBreathe(){
     <li><b>Água, janela, corpo</b>: beba um copo de água, olhe pra fora, alongue os ombros.</li>
     <li><b>Mande pra amanhã</b>. Adiar com consciência é cuidado, não fracasso.</li>
     <li><b>Fale com alguém</b> de confiança, ou com quem cuida do seu tratamento.</li></ul>
+   <form id="bwf" class="row" style="margin:8px 0"><input type="text" id="bw" maxlength="200" placeholder="Uma preocupação na cabeça? Guarde aqui" style="flex:1 1 220px"><button class="ghost" type="submit">Guardar pra depois</button></form>
    <p class="small">Se a angústia ficar forte demais, o CVV atende 24h e de graça pelo telefone 188 (Brasil).</p>
    <div class="row" style="margin-top:10px"><button class="btn" data-a="close">Estou um pouco melhor</button></div>`);
   clearTimeout(window._bt);let inn=true;const step=()=>{const b=$('#bt');if(!b)return;b.textContent=inn?'Inspire':'Solte';window._bt=setTimeout(()=>{inn=!inn;step()},inn?4000:6000)};step();
+  const bwf=$('#bwf');if(bwf)bwf.onsubmit=e=>{e.preventDefault();const v=$('#bw').value.trim();if(!v)return;rem();S.worries.push({id:uid(),t:v.slice(0,200),day:dayKey(),done:false});$('#bw').value='';save();toast('Guardada pra hora da preocupação. Agora você pode soltar.')};
 }
 function openClose(){
   const left=todays();
@@ -701,6 +814,29 @@ const A={
   forgot:()=>setMode('forgot'),
   logout:async()=>{clearTimeout(pushT);await dropPush();if(ME&&!writing)await push();if(sb)await sb.auth.signOut();showAuth();setMode('in')},
   wipe:()=>open(`<h2>Apagar meus dados?</h2><p class="hint">Todas as tarefas, cuidados e anotações desta conta serão apagados para sempre. Não dá para desfazer.</p><div class="row"><button class="btn" data-a="wipeyes">Sim, apagar tudo</button><button class="ghost" data-a="close">Cancelar</button></div>`),
+  mic:(v,id,el)=>dictate(v,el),
+  rday:v=>{const i=+v;rDays=rDays.includes(i)?rDays.filter(x=>x!==i):[...rDays,i];document.querySelectorAll('#rdw [data-a=rday]').forEach(b=>b.setAttribute('aria-pressed',rDays.includes(+b.dataset.v)))},
+  addroutine:()=>{const t=$('#rt').value.trim();if(!t){$('#rt').focus();return toast('Escreva o que se repete.')}
+    const f=$('#rf').value;if(f==='semana'&&!rDays.length)return toast('Escolha pelo menos um dia da semana.');
+    const dom=Math.max(1,Math.min(31,parseInt($('#rdm').value,10)||1));
+    snap();S.routines=S.routines||[];S.routines.push({id:uid(),t:t.slice(0,200),f,days:rDays.slice(),dom,area:$('#ra').value,money:$('#rm').checked,last:''});
+    genRoutines();save();renderCaixa();toast(due(S.routines[S.routines.length-1],new Date())?'Combinado. Como é hoje, já apareceu na caixa.':'Combinado. Vai aparecer sozinha no dia certo.',true)},
+  rmroutine:v=>{snap();S.routines=(S.routines||[]).filter(r=>r.id!==v);save();renderCaixa();toast('Removida. As tarefas que já estavam na caixa continuam lá.',true)},
+  worryopen:()=>{worryOpen=true;renderHoje()},
+  worryclose:()=>{worryOpen=false;renderHoje();toast('Por hoje chega. O que ficou pode esperar.')},
+  worrysetup:()=>{setTab('feitos');const d=document.querySelector('#v-feitos details');if(d)d.open=true;const e=$('#rwor');if(e)e.scrollIntoView({block:'center'})},
+  worrytask:v=>{snap();const w=S.worries.find(x=>x.id===v);if(!w)return;w.done=true;S.tasks.push({id:uid(),t:w.t,area:'',size:'pequena',money:false,step:'',status:'inbox',created:dayKey()});save();renderHoje();toast('Virou tarefa na caixa. Agora tem um plano.',true)},
+  worrylet:v=>{snap();const w=S.worries.find(x=>x.id===v);if(!w)return;w.done=true;save();renderHoje();toast('Solto. Você já deu atenção a isso hoje.',true)},
+  delacc:()=>{gate=false;open(`<h2>Excluir minha conta?</h2><p class="hint">Seu login, suas tarefas, check-ins, plano de sono e lembretes serão apagados para sempre, na hora. Não dá para desfazer. Se quiser guardar algo, use antes "Copiar meus dados".</p>
+    <div class="row"><button class="btn" style="background:#c2416b;color:#fff" data-a="delaccyes">Sim, excluir tudo</button><button class="ghost" data-a="close">Cancelar</button></div>`)},
+  delaccyes:async()=>{const b=document.querySelector('[data-a=delaccyes]');if(b)b.disabled=true;
+    await dropPush();const {error}=await sb.rpc('delete_my_account');
+    if(error){if(b)b.disabled=false;return toast('Não consegui excluir agora. Verifique a internet e tente de novo.')}
+    try{localStorage.removeItem(KEY)}catch(e){}
+    close();await sb.auth.signOut();showAuth();setMode('in');amsg('Sua conta e todos os seus dados foram excluídos. Cuide-se.')},
+  consentyes:async()=>{const {error}=await sb.auth.updateUser({data:{consent_at:new Date().toISOString(),consent_version:'2026-12-07'}});
+    if(error)return toast('Não consegui salvar. Tente de novo.');gate=false;close()},
+  consentno:async()=>{gate=false;close();await A.logout()},
   wipeyes:async()=>{const keep=S.care;S=fresh();S.tasks=[];S.care=keep;save();close();render();toast('Pronto. Começo novo.')},
   close:()=>close(),
   energy:v=>{today().energy=v;save();renderHoje()},
@@ -710,7 +846,7 @@ const A={
   saveplan:()=>{const sp=sleep();sp.wake=$('#sw').value||sp.wake;sp.bed=$('#sb').value||sp.bed;sp.wind=+$('#swd').value;save();syncPlan();renderSono();toast('Plano de sono salvo.')},
   ritual:v=>{const n=nightKey();S.days[n]=S.days[n]||{care:[]};const r=S.days[n].ritual=S.days[n].ritual||[];const i=+v;S.days[n].ritual=r.includes(i)?r.filter(x=>x!==i):[...r,i];save();renderSono()},
   wortask:()=>{const l=$('#wor').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!l.length)return;snap();for(const t of l)S.tasks.push({id:uid(),t:t.slice(0,200),area:'',size:'pequena',money:false,step:'',status:'inbox',created:dayKey()});save();renderSono();toast('Foi pra caixa. Amanhã você decide o que fazer com isso.',true)},
-  worlet:()=>{const l=$('#wor').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!l.length)return;for(const t of l)S.worries.push({t:t.slice(0,200),day:dayKey()});S.worries=S.worries.slice(-100);save();renderSono();toast('Guardado. Pode soltar: não precisa resolver isso agora.')},
+  worlet:()=>{const l=$('#wor').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!l.length)return;rem();for(const t of l)S.worries.push({id:uid(),t:t.slice(0,200),day:dayKey(),done:false});S.worries=S.worries.slice(-150);save();renderSono();toast('Guardado pra hora da preocupação. Agora pode soltar: não precisa resolver isso na cama.')},
   pushon:async()=>{try{await enablePush();sleep().notify=true;save();await syncPlan();renderSono();toast('Lembretes ligados. Vou mandar um teste.');A.testpush()}
     catch(e){const m=e&&e.message;toast(m==='denied'?'Sem permissão para notificar. Libere nas configurações do navegador.':m==='ios'?'No iPhone, adicione o app à tela de início primeiro.':'Não consegui ativar neste aparelho.')}},
   pushoff:async()=>{sleep().notify=false;save();await syncPlan();await dropPush();renderSono();toast('Lembretes desligados.')},
@@ -747,7 +883,7 @@ const A={
   restore:()=>{try{const n=JSON.parse($('#backup').value);if(!n.tasks)throw 0;snap();S=n;rollover();save();render();toast('Dados restaurados.',true)}catch(e){toast('Esse texto não parece uma cópia válida.')}},
 };
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){e.preventDefault();A[b.dataset.a](b.dataset.v,b.dataset.id)}
+  const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){e.preventDefault();A[b.dataset.a](b.dataset.v,b.dataset.id,b)}
   const tb=e.target.closest('[data-tab]');if(tb)setTab(tb.dataset.tab);
 });
 $('#addf').onsubmit=e=>{e.preventDefault();
