@@ -187,9 +187,13 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <form class="add" id="addf">
         <textarea id="addt" placeholder="ex.: responder a aluna sobre o horário&#10;comprar tinta azul&#10;gravar o trecho da música nova"></textarea>
         <div class="row">
-          <select id="adda" aria-label="Área"></select>
+          <select id="adda" aria-label="Categoria"></select>
           <label class="toggle"><input type="checkbox" id="addm"> Gera renda</label>
           <button class="btn" type="submit">Guardar na caixa</button>
+        </div>
+        <div class="row" id="newarea" hidden>
+          <input type="text" id="nan" maxlength="30" placeholder="Nome da nova categoria (ex.: Estudos, Filhos, Saúde)" style="flex:1 1 220px">
+          <button class="ghost" type="button" data-a="mkarea">Criar categoria</button>
         </div>
       </form>
     </div>
@@ -216,6 +220,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <details>
         <summary>Ajustes e cópia de segurança</summary>
         <p class="small" id="whoami"></p>
+        <div id="myareas"></div>
         <label class="small" for="carelist">Seus cuidados diários (um por linha). Não são tarefas — são o chão que segura o resto.</label>
         <textarea id="carelist"></textarea>
         <div class="row" style="margin-top:8px"><button class="ghost" data-a="savecare">Salvar cuidados</button></div>
@@ -259,19 +264,20 @@ const dayKey=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.g
 const parseDay=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const fmtDay=k=>parseDay(k).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
-const area=k=>AREAS.find(a=>a.k===k)||AREAS[4];
+const PAL=['#3f8fd2','#d0567f','#b07d3a','#5aa88a','#9a5cc6','#d96a4a','#4f6fa8','#7d9a3a'];
+const allAreas=()=>AREAS.concat(S.areas||[]);
+const area=k=>allAreas().find(a=>a.k===k)||{k:'',n:'Sem categoria',c:'#9a9cb0'};
+const areaOpts=sel=>allAreas().map(a=>`<option value="${esc(a.k)}" ${a.k===sel?'selected':''}>${esc(a.n)}</option>`).join('')+`<option value="__new">Outro… (criar categoria)</option>`;
+function addArea(name){
+  name=String(name||'').trim().replace(/\s+/g,' ').slice(0,30);if(!name)return null;
+  const ex=allAreas().find(a=>a.n.toLowerCase()===name.toLowerCase());if(ex)return ex.k;
+  S.areas=S.areas||[];const k='c'+uid();S.areas.push({k,n:name,c:PAL[S.areas.length%PAL.length]});return k;
+}
 
 function fresh(){
-  const d=dayKey();
-  const mk=(t,a,o={})=>({id:uid(),t,area:a,size:'pequena',money:false,step:'',status:'inbox',created:d,ex:true,...o});
-  return {v:1,at:0,tasks:[
-    mk('Responder as alunas sobre os horários de janeiro','aulas',{money:true,size:'rapida'}),
-    mk('Separar 3 telas para mostrar na feira','pintura',{money:true,size:'media',step:'Tirar as telas do armário e encostar na parede'}),
-    mk('Aquecer a voz 10 minutos','musica',{size:'rapida'}),
-    mk('Montar tabela de preços das aulas','divulga',{money:true,size:'grande',step:'Abrir um papel e anotar quanto cobro hoje'}),
-    mk('Pagar a conta de luz','papeis',{size:'rapida'})],
+  return {v:1,at:0,tasks:[],areas:[],
    care:['Tomar o remédio no horário','Beber um copo de água','Comer algo de verdade','Sair no sol 10 min','Mexer o corpo um pouco'],
-   days:{},wins:[],sampleShown:true};
+   days:{},wins:[]};
 }
 let S=fresh();
 let tab='hoje',filter='all',undoSnap=null,toastTimer=0;
@@ -438,11 +444,12 @@ function renderHoje(){
 
 /* ---------- CAIXA ---------- */
 function renderCaixa(){
-  $('#adda').innerHTML=AREAS.map(a=>`<option value="${a.k}">${esc(a.n)}</option>`).join('');
-  if(!$('#adda').dataset.v)$('#adda').dataset.v='musica';$('#adda').value=$('#adda').dataset.v;
+  const cur=$('#adda').dataset.v;
+  $('#adda').innerHTML=areaOpts(allAreas().some(a=>a.k===cur)?cur:AREAS[0].k);
+  $('#adda').dataset.v=$('#adda').value;$('#newarea').hidden=true;
   const inbox=S.tasks.filter(t=>t.status==='inbox');
   $('#samplebar').innerHTML=S.tasks.some(t=>t.ex)?`<div class="sample"><span>As tarefas marcadas "exemplo" estão aqui só para mostrar como funciona.</span><button class="link" data-a="clearex">Apagar exemplos</button></div>`:'';
-  const fs=[['all','Tudo'],['money','R$ Gera renda'],['rapida','Rápidas (até 5 min)'],...AREAS.map(a=>[a.k,a.n])];
+  const fs=[['all','Tudo'],['money','R$ Gera renda'],['rapida','Rápidas (até 5 min)'],...allAreas().map(a=>[a.k,a.n])];
   $('#filters').innerHTML=fs.map(([k,n])=>`<button data-a="filter" data-v="${k}" aria-pressed="${filter===k}">${esc(n)}</button>`).join('');
   const shown=inbox.filter(t=>filter==='all'||(filter==='money'?t.money:filter==='rapida'?t.size==='rapida':t.area===filter))
     .sort((a,b)=>(b.carried?1:0)-(a.carried?1:0));
@@ -496,6 +503,8 @@ function renderFeitos(){
     return `<div class="card day"><h3>${k===dayKey()?'Hoje':esc(fmtDay(k))}</h3>${items.length?`<ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul>`:''}${g?`<div class="good">Algo bom: ${esc(g)}</div>`:''}</div>`}).join('')
    :`<p class="empty">Aqui vai aparecer tudo o que você fizer. Sem números, sem metas — só a prova de que você está seguindo.</p>`;
   $('#carelist').value=S.care.join('\n');
+  const my=S.areas||[];
+  $('#myareas').innerHTML=my.length?`<p class="small">Suas categorias:</p><div class="list">${my.map(a=>`<div class="row" style="justify-content:space-between"><span><i class="dot" style="background:${a.c}"></i>${esc(a.n)}</span><button class="link" data-a="rmarea" data-v="${esc(a.k)}">Remover</button></div>`).join('')}</div>`:'';
 }
 
 /* ---------- janelas ---------- */
@@ -509,14 +518,16 @@ function openEdit(id){
   open(`<h2>Editar tarefa</h2><form id="ef">
     <label for="et">O que é</label><input type="text" id="et" value="${esc(t.t)}">
     <label for="es">Primeiro passo (bem pequeno, de 5 minutos)</label><input type="text" id="es" value="${esc(t.step)}" placeholder="ex.: abrir o arquivo / pegar o pincel / mandar 1 mensagem">
-    <label for="ea">Área</label><select id="ea">${AREAS.map(a=>`<option value="${a.k}" ${a.k===t.area?'selected':''}>${esc(a.n)}</option>`).join('')}</select>
+    <label for="ea">Área</label><select id="ea">${areaOpts(t.area)}</select>
+    <input type="text" id="ean" maxlength="30" placeholder="Nome da nova categoria" hidden style="margin-top:8px">
     <label for="ez">Tamanho</label><select id="ez">${Object.entries(SIZES).map(([k,n])=>`<option value="${k}" ${k===t.size?'selected':''}>${n}</option>`).join('')}</select>
     <label class="toggle"><input type="checkbox" id="em" ${t.money?'checked':''}> Gera renda</label>
     <div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn" type="submit">Salvar</button>
      <span class="row"><button class="ghost" type="button" data-a="close">Cancelar</button><button class="link" type="button" data-a="del" data-id="${t.id}">Apagar</button></span></div></form>`);
   $('#ef').onsubmit=e=>{e.preventDefault();snap();
-    t.t=$('#et').value.trim()||t.t;t.step=$('#es').value.trim();t.area=$('#ea').value;t.size=$('#ez').value;t.money=$('#em').checked;t.ex=false;
+    t.t=$('#et').value.trim()||t.t;t.step=$('#es').value.trim();t.area=$('#ea').value==='__new'?(addArea($('#ean').value)||t.area):$('#ea').value;t.size=$('#ez').value;t.money=$('#em').checked;t.ex=false;
     save();close();render()};
+  $('#ea').onchange=()=>{const n=$('#ea').value==='__new';$('#ean').hidden=!n;if(n)$('#ean').focus()};
 }
 function openPick(slot){
   const inbox=S.tasks.filter(t=>t.status==='inbox').sort((a,b)=>(b.money?1:0)-(a.money?1:0));
@@ -578,6 +589,9 @@ const A={
   del:(v,id)=>{snap();S.tasks=S.tasks.filter(t=>t.id!==id);save();close();render();toast('Tarefa apagada.',true)},
   focus:(v,id)=>{fId=id;resetTimer();setTab('foco')},
   filter:v=>{filter=v;renderCaixa()},
+  mkarea:()=>{const k=addArea($('#nan').value);if(!k){$('#nan').focus();return toast('Escreva o nome da categoria.')}
+    $('#nan').value='';$('#adda').dataset.v=k;save();renderCaixa();$('#addt').focus();toast('Categoria criada.')},
+  rmarea:(v)=>{snap();S.areas=(S.areas||[]).filter(a=>a.k!==v);save();render();toast('Categoria removida. As tarefas dela ficaram "sem categoria".',true)},
   clearex:()=>{snap();S.tasks=S.tasks.filter(t=>!t.ex);save();render();toast('Exemplos apagados. Agora é tudo seu.',true)},
   fdur:v=>{fDur=v*60;resetTimer();renderFoco()},
   fgo:()=>{if(fRun){clearInterval(fTick);fRun=false}else{fEnd=Date.now()+fLeft*1000;fRun=true;fTick=setInterval(tick,500)}renderFoco()},
@@ -597,10 +611,13 @@ document.addEventListener('click',e=>{
 });
 $('#addf').onsubmit=e=>{e.preventDefault();
   const lines=$('#addt').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
-  snap();const a=$('#adda').value,m=$('#addm').checked;$('#adda').dataset.v=a;
+  if($('#adda').value==='__new'){const k=addArea($('#nan').value);if(!k){$('#nan').focus();return toast('Dê um nome para a nova categoria, ou escolha outra.')}$('#adda').dataset.v=k;$('#nan').value='';}
+  snap();const a=$('#adda').dataset.v,m=$('#addm').checked;$('#adda').dataset.v=a;
   for(const l of lines)S.tasks.push({id:uid(),t:l.slice(0,200),area:a,size:'pequena',money:m,step:'',status:'inbox',created:dayKey()});
   $('#addt').value='';$('#addm').checked=false;save();renderCaixa();
   toast(lines.length>1?`${lines.length} coisas saíram da cabeça e foram pra caixa.`:'Guardado. Pode esquecer, a caixa lembra.',true)};
+$('#adda').addEventListener('change',()=>{const n=$('#adda').value==='__new';$('#newarea').hidden=!n;if(n)$('#nan').focus();else $('#adda').dataset.v=$('#adda').value});
+$('#nan').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();A.mkarea()}});
 $('#addt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))$('#addf').requestSubmit()});
 $('#winf').onsubmit=e=>{e.preventDefault();const v=$('#wint').value.trim();if(!v)return;S.wins.push({id:uid(),t:v.slice(0,200),day:dayKey()});$('#wint').value='';save();renderFeitos();toast('Anotado. Isso conta.')};
 
