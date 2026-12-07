@@ -1,0 +1,16 @@
+{
+  "name": "Meu Dia",
+  "short_name": "Meu Dia",
+  "description": "Organizador gentil para quem tem TDAH e ansiedade.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2d3c9c",
+  "theme_color": "#2d3c9c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

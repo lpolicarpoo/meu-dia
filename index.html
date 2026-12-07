@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meu Dia</title>
 <meta name="description" content="Um organizador de tarefas gentil para quem tem TDAH e ansiedade: uma âncora por dia, foco em uma coisa de cada vez, sem cobrança.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d3c9c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu Dia">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
 <style>
@@ -126,6 +132,19 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .msg.err:not(:empty){background:color-mix(in srgb,#c2416b 16%,var(--bg))}
 .out{background:none;border:2px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;min-height:44px}
 #app[hidden],#auth[hidden]{display:none}
+.night{background:var(--band);color:#fff}.night .hint{color:rgba(255,255,255,.85)}
+.night .btn{background:#fff;color:var(--band)}
+.night .link{color:var(--sun)}
+.times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.times label{display:block;font-weight:700;font-size:15px;margin-bottom:4px}
+input[type=time]{width:100%;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:20px;font-family:Fraunces,Georgia,serif;min-height:52px}
+.facts{display:grid;gap:8px;margin:14px 0 4px;padding:0;list-style:none}
+.facts li{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px}
+.facts b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nights{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:13px}
+.nights div{background:var(--bg);border-radius:10px;padding:8px 2px}
+.nights b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.times{grid-template-columns:minmax(0,1fr)}.nights{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.choices{grid-template-columns:minmax(0,1fr)}.task{grid-template-columns:44px minmax(0,1fr)}.acts{grid-column:1/3;justify-content:flex-start;padding-left:40px}.step{grid-column:2/3}}
 </style>
 </head>
@@ -174,6 +193,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <button role="tab" data-tab="hoje" aria-selected="true">Hoje</button>
   <button role="tab" data-tab="caixa" aria-selected="false">Caixa de pendências</button>
   <button role="tab" data-tab="foco" aria-selected="false">Foco</button>
+  <button role="tab" data-tab="sono" aria-selected="false">Sono</button>
   <button role="tab" data-tab="feitos" aria-selected="false">O que eu fiz</button>
 </div></nav>
 
@@ -201,6 +221,8 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
     <div class="filters" id="filters"></div>
     <div class="list" id="inbox"></div>
   </section>
+
+  <section id="v-sono" hidden></section>
 
   <section id="v-foco" hidden>
     <div class="card focus" id="focusbox"></div>
@@ -253,6 +275,7 @@ const AREAS=[
  {k:'papeis',n:'Papéis & contas',c:'#7a6bb0'}];
 const SIZES={rapida:'até 5 min',pequena:'pequena',media:'média',grande:'grande'};
 const ENERGY=[['baixa','Pouca energia'],['media','Mais ou menos'],['boa','Com energia']];
+const SLEEPQ=[['bem','Dormi bem'],['mais','Mais ou menos'],['mal','Dormi mal']];
 const MOOD=[['calma','Calma'],['alguma','Um pouco ansiosa'],['muita','Bem ansiosa']];
 const SB_URL='https://fkdlscqbkguiltywokew.supabase.co';
 const SB_KEY='sb_publishable_ESqFJF_rno521CWxfzhK3A_McYYYTPx';
@@ -277,7 +300,7 @@ function addArea(name){
 function fresh(){
   return {v:1,at:0,tasks:[],areas:[],
    care:['Tomar o remédio no horário','Beber um copo de água','Comer algo de verdade','Sair no sol 10 min','Mexer o corpo um pouco'],
-   days:{},wins:[]};
+   days:{},wins:[],sleep:{wake:'07:00',bed:'23:00',wind:45,notify:false,morning:false},sleepLog:{},worries:[]};
 }
 let S=fresh();
 let tab='hoje',filter='all',undoSnap=null,toastTimer=0;
@@ -290,9 +313,10 @@ function rollover(){
   S.tasks=S.tasks.filter(t=>!(t.status==='done'&&t.doneDay<ck));
   S.wins=S.wins.filter(w=>w.day>=ck);
   for(const d in S.days)if(d<ck)delete S.days[d];
+  for(const d in (S.sleepLog||{}))if(d<ck)delete S.sleepLog[d];
   return moved;
 }
-function cap(){const d=today();if(d.mood==='muita'||d.energy==='baixa')return 1;if(d.energy==='boa')return 3;return 2}
+function cap(){const d=today();if(d.mood==='muita'||d.energy==='baixa'||d.sleepq==='mal')return 1;if(d.energy==='boa')return 3;return 2}
 const todays=()=>S.tasks.filter(t=>t.status==='today');
 
 /* ---------- salvar (Supabase) ---------- */
@@ -332,7 +356,9 @@ function startApp(user){
   rollover();
   $('#auth').hidden=true;$('#app').hidden=false;$('#outbtn').hidden=false;
   $('#whoami').textContent='Conectada(o) como '+(user.email||'');
-  setTab('hoje');pull();
+  sleep();
+  const qt=new URLSearchParams(location.search).get('tab');
+  setTab(['hoje','caixa','foco','sono','feitos'].includes(qt)?qt:'hoje');pull().then(pullPlan);
 }
 function showAuth(){
   ME=null;$('#app').hidden=true;$('#auth').hidden=false;$('#outbtn').hidden=true;sync('');
@@ -420,10 +446,17 @@ function renderHoje(){
   const anchor=list.find(t=>t.slot==='anchor');const maybes=list.filter(t=>t.slot!=='anchor');
   const doneToday=S.tasks.filter(t=>t.status==='done'&&t.doneDay===dayKey()).length+S.wins.filter(w=>w.day===dayKey()).length;
   let h='';
+  const sp=sleep(),nr=rel(nowMin()),bedR=rel(hm(sp.bed));
+  if(!sleptTonight()&&nr>=Math.max(0,bedR-sp.wind)&&nr<bedR+240)
+    h+=`<div class="card night"><h2>${nr<bedR?'Hora de desacelerar':'Já passou da hora combinada de deitar'}</h2>
+      <p class="hint">${nr<bedR?`Você combinou deitar às ${esc(sp.bed)}. O que ficou de hoje pode esperar na caixa.`:'Sem bronca. O que não foi feito hoje continua guardado. Seu corpo precisa mais de descanso do que de mais uma tarefa.'}</p>
+      <div class="row"><button class="btn" data-a="sleepnow">Vou dormir agora</button><button class="link" data-a="tab" data-v="sono">Ritual de desacelerar</button></div></div>`;
   if(!d.checked){
     h+=`<div class="card"><h2>Como você acordou hoje?</h2>
       <p class="hint">Não existe resposta certa. É só pra o dia caber em você — e não você caber no dia.</p>
       <h3>Energia</h3><div class="choices">${ENERGY.map(([k,n])=>`<button data-a="energy" data-v="${k}" aria-pressed="${d.energy===k}">${n}</button>`).join('')}</div>
+      <h3>Sono</h3><div class="choices">${SLEEPQ.map(([k,n])=>`<button data-a="sleepq" data-v="${k}" aria-pressed="${d.sleepq===k}">${n}</button>`).join('')}</div>
+      ${d.sleepq==='mal'?`<p class="hint">Noite ruim deixa o cérebro mais reativo e com menos freio. Não é falta de força de vontade: hoje o combinado vai ser mais leve.</p>`:''}
       <h3>Ansiedade</h3><div class="choices">${MOOD.map(([k,n])=>`<button data-a="mood" data-v="${k}" aria-pressed="${d.mood===k}">${n}</button>`).join('')}</div>
       ${d.mood==='muita'?`<p class="hint">Antes de qualquer tarefa, que tal 1 minuto respirando? <button class="link" data-a="breathe">Respirar agora</button></p>`:''}
       <button class="btn" data-a="checkin">Começar meu dia</button></div>`;
@@ -440,6 +473,102 @@ function renderHoje(){
   h+=`<div class="card"><h2>Fechar o dia</h2><p class="hint">${doneToday?`Hoje já tem coisa feita na sua lista "O que eu fiz". Isso é real.`:'Mesmo que pareça que nada saiu, você está aqui olhando pro seu dia. Isso conta.'} À noite, feche o dia: o que ficou volta pra caixa, sem culpa.</p>
     <button class="ghost" data-a="closeday">Fechar o dia</button></div>`;
   $('#v-hoje').innerHTML=h;
+}
+
+/* ---------- SONO ---------- */
+const hm=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return (a||0)*60+(b||0)};
+const mh=m=>pad(Math.floor(((m%1440)+1440)%1440/60))+':'+pad(((m%1440)+1440)%1440%60);
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const rel=m=>(m-720+1440)%1440;
+const nightKey=()=>dayKey(new Date(Date.now()-12*3600e3));
+function sleep(){S.sleep=Object.assign({wake:'07:00',bed:'23:00',wind:45,notify:false,morning:false},S.sleep||{});S.sleepLog=S.sleepLog||{};S.worries=S.worries||[];return S.sleep}
+const sleptTonight=()=>!!(S.sleepLog&&S.sleepLog[nightKey()]);
+const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo'}catch(e){return 'America/Sao_Paulo'}})();
+const RITUAL=['Diminuir as luzes da casa','Celular carregando longe da cama','Despejar as preocupações (abaixo)','Banho morno ou lavar o rosto','Respirar devagar por 2 minutos','Ler ou ouvir algo calmo, sem tela'];
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+async function syncPlan(){
+  if(!ME||!sb)return;const sp=sleep();const n=nightKey();
+  await sb.from('sleep_plan').upsert({user_id:ME,wake_min:hm(sp.wake),bed_min:hm(sp.bed),winddown_min:sp.wind,tz:TZ,notify:!!sp.notify,morning:!!sp.morning,
+    slept_night:S.sleepLog[n]?n:null,updated_at:new Date().toISOString()});
+}
+const VAPID='BKbX2NGNuJ4i3PTQHRADaCdIk0CofSj2yjz_QA5jQ821kQ0bQrxpl3r1tysRFG9WCl6iS82O_tMehfNj3PZN0Zo';
+function b64u(s){const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function enablePush(quiet){
+  if(!pushOK())throw new Error(isIOS&&!standalone()?'ios':'unsupported');
+  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  const perm=quiet?Notification.permission:await Notification.requestPermission();
+  if(perm!=='granted')throw new Error('denied');
+  const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+  const j=sub.toJSON();
+  const {error}=await sb.rpc('register_push',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});
+  if(error)throw error;
+}
+async function dropPush(){
+  try{if(!pushOK())return;const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+    if(sub){if(sb&&ME)await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}}catch(e){}
+}
+async function pullPlan(){
+  if(!ME||!sb)return;
+  const {data}=await sb.from('sleep_plan').select('wake_min,bed_min,winddown_min,notify,morning').eq('user_id',ME).maybeSingle();
+  const sp=sleep();
+  if(data){sp.wake=mh(data.wake_min);sp.bed=mh(data.bed_min);sp.wind=data.winddown_min;sp.notify=data.notify;sp.morning=data.morning;save(true)}
+  if(sp.notify&&pushOK()&&Notification.permission==='granted')enablePush(true).catch(()=>{});
+  if(tab==='sono'||tab==='hoje')render();
+}
+function renderSono(){
+  const sp=sleep();const n=nightKey();const slept=S.sleepLog[n];
+  const w=hm(sp.wake),b=hm(sp.bed);const dur=((w-b)+1440)%1440;
+  const ritual=(S.days[n]&&S.days[n].ritual)||[];
+  let h=`<div class="card night"><h2>${slept?'Boa noite':'Hoje à noite'}</h2>
+    <p class="hint">${slept?`Registrado: foi deitar às ${esc(slept)}. Desligue a tela e deixe o resto pra amanhã.`:`Combinado: desacelerar às ${mh(b-sp.wind)} e deitar às ${esc(sp.bed)}. Quando for deitar, toque no botão: os lembretes param por hoje.`}</p>
+    ${slept?`<button class="link" data-a="unsleep">Ainda não fui, desfazer</button>`:`<button class="btn" data-a="sleepnow">Vou dormir agora</button>`}</div>`;
+  h+=`<div class="card"><h2>Meu plano de sono</h2>
+    <p class="hint">Comece pelo horário de acordar: ele é a âncora do relógio do corpo. Tente mantê-lo até nos fins de semana (no máximo 1 hora de diferença).</p>
+    <div class="times"><div><label for="sw">Acordar</label><input type="time" id="sw" value="${esc(sp.wake)}"></div>
+      <div><label for="sb">Deitar</label><input type="time" id="sb" value="${esc(sp.bed)}"></div></div>
+    <label for="swd" style="display:block;font-weight:700;font-size:15px;margin:12px 0 4px">Começar a desacelerar</label>
+    <select id="swd">${[[0,'Sem tempo de desacelerar'],[30,'30 min antes'],[45,'45 min antes'],[60,'1 hora antes'],[90,'1h30 antes']].map(([v,t])=>`<option value="${v}" ${+sp.wind===v?'selected':''}>${t}</option>`).join('')}</select>
+    <ul class="facts">
+      <li>Tempo na cama: <b>${Math.floor(dur/60)}h${dur%60?pad(dur%60):''}</b>. ${dur<420?'Está apertado: a maioria dos adultos precisa de 7 a 9 horas. Com TDAH e ansiedade, dormir pouco pesa ainda mais no foco e no humor.':dur>600?'É bastante tempo na cama. Se estiver acordando muito à noite, um pouco menos de cama pode até ajudar.':'Dentro do que a maioria dos adultos precisa (7 a 9 horas).'}</li>
+      <li>Último café, chá preto ou energético até <b>${mh(b-480)}</b>. A cafeína fica horas no corpo, mesmo quando você não sente.</li>
+      <li>Logo depois de acordar: <b>10 a 20 min de luz do dia</b>, de preferência na rua ou na janela. Isso ajusta o relógio interno, que em quem tem TDAH costuma "atrasar".</li>
+      <li>Remédios com horário? Converse com seu médico sobre o melhor horário. Alguns atrapalham o sono se tomados tarde.</li>
+    </ul>
+    <button class="btn" data-a="saveplan">Salvar plano</button></div>`;
+  h+=`<div class="card"><h2>Lembretes no celular</h2>`;
+  if(!pushOK()&&isIOS&&!standalone())h+=`<p class="hint">No iPhone, os lembretes só funcionam com o app instalado: no Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. Abra o Meu Dia pelo ícone novo e volte aqui.</p>`;
+  else if(!pushOK())h+=`<p class="hint">Este navegador não aceita notificações. Tente pelo Chrome, Edge ou Firefox, ou no celular com o app adicionado à tela de início.</p>`;
+  else{
+    const on=sp.notify&&Notification.permission==='granted';
+    h+=`<p class="hint">${on?'Ligados neste aparelho.':'Desligados.'} Você recebe no máximo três por noite: na hora de desacelerar, na hora de deitar e, se ainda não tiver tocado em "Vou dormir", um último lembrete gentil 30 minutos depois. Nada de alarme insistente: isso só aumentaria a ansiedade.</p>
+      <label class="toggle"><input type="checkbox" id="smorn" ${sp.morning?'checked':''}> Também me lembrar de pegar luz do sol ao acordar</label>
+      <div class="row" style="margin-top:8px">${on?`<button class="ghost" data-a="testpush">Enviar um teste</button><button class="link" data-a="pushoff">Desligar lembretes</button>`:`<button class="btn" data-a="pushon">Ativar lembretes</button>`}</div>
+      ${Notification.permission==='denied'?`<p class="small">As notificações estão bloqueadas para este site. Libere nas configurações do navegador e tente de novo.</p>`:''}`;
+  }
+  h+=`</div>`;
+  h+=`<div class="card"><h2>Ritual de desacelerar</h2><p class="hint">O cérebro com TDAH não tem um "botão de desligar": ele precisa de uma rampa. Faça o que der, na ordem que quiser.</p>
+    <div class="care">${RITUAL.map((r,i)=>`<button data-a="ritual" data-v="${i}" aria-pressed="${ritual.includes(i)}">${r}</button>`).join('')}</div>
+    <p class="hint" style="margin-top:12px"><button class="link" data-a="breathe">Respirar comigo agora</button></p></div>`;
+  h+=`<div class="card"><h2>Despejar as preocupações</h2>
+    <p class="hint">Na ansiedade, a cabeça fica repetindo o que não pode esquecer. Escrever tira esse peso da memória e ajuda a adormecer mais rápido. Uma coisa por linha.</p>
+    <textarea id="wor" placeholder="ex.: mandar o orçamento pra escola&#10;medo de não dar conta da semana"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" data-a="wortask">Virar tarefas para amanhã</button><button class="ghost" data-a="worlet">Só guardar e soltar</button></div>
+    <p class="small">"Virar tarefas" manda pra caixa de pendências. "Guardar e soltar" é pro que não depende de você agora: fica anotado e você deixa ir.</p></div>`;
+  h+=`<div class="card"><details><summary>Deitei e não consigo dormir</summary>
+    <ul class="tips">
+      <li><b>Não olhe o relógio.</b> Fazer conta de quantas horas faltam acorda o cérebro.</li>
+      <li><b>Respire mais devagar para soltar do que para puxar</b> (puxe em 4, solte em 6). Isso aciona o freio natural do corpo.</li>
+      <li><b>Passeie pelo corpo:</b> dos pés à cabeça, solte cada parte. Se a mente fugir, volte sem bronca.</li>
+      <li><b>Mais de uns 20 minutos acordada(o) e agitada(o)?</b> Levante, vá para outro lugar com luz fraca e faça algo chato e calmo. Volte quando o sono vier. A cama é para dormir, não para brigar com o sono.</li>
+      <li><b>Uma noite ruim não estraga nada.</b> Amanhã você acorda no horário de sempre e o dia vai ser mais leve.</li>
+    </ul></details></div>`;
+  const ks=[];for(let i=6;i>=0;i--){const d=new Date(Date.now()-12*3600e3);d.setDate(d.getDate()-i);ks.push(dayKey(d))}
+  h+=`<div class="card"><h2>Últimas noites</h2><p class="hint">Sem nota e sem meta. Medir o sono demais vira mais uma ansiedade. Isto é só pra você perceber padrões com carinho.</p>
+    <div class="nights">${ks.map(k=>`<div>${parseDay(k).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}<b>${S.sleepLog[k]?esc(S.sleepLog[k]):'—'}</b></div>`).join('')}</div></div>`;
+  $('#v-sono').innerHTML=h;
+  const sm=$('#smorn');if(sm)sm.onchange=()=>{sp.morning=sm.checked;save();syncPlan()};
 }
 
 /* ---------- CAIXA ---------- */
@@ -570,12 +699,24 @@ const A={
   breathe:()=>openBreathe(),
   google:()=>google(),
   forgot:()=>setMode('forgot'),
-  logout:async()=>{clearTimeout(pushT);if(ME&&!writing)await push();if(sb)await sb.auth.signOut();showAuth();setMode('in')},
+  logout:async()=>{clearTimeout(pushT);await dropPush();if(ME&&!writing)await push();if(sb)await sb.auth.signOut();showAuth();setMode('in')},
   wipe:()=>open(`<h2>Apagar meus dados?</h2><p class="hint">Todas as tarefas, cuidados e anotações desta conta serão apagados para sempre. Não dá para desfazer.</p><div class="row"><button class="btn" data-a="wipeyes">Sim, apagar tudo</button><button class="ghost" data-a="close">Cancelar</button></div>`),
   wipeyes:async()=>{const keep=S.care;S=fresh();S.tasks=[];S.care=keep;save();close();render();toast('Pronto. Começo novo.')},
   close:()=>close(),
   energy:v=>{today().energy=v;save();renderHoje()},
   mood:v=>{today().mood=v;save();renderHoje()},
+  sleepnow:()=>{const n=nightKey();S.sleepLog[n]=mh(nowMin());save();syncPlan();render();toast('Boa noite'+(NAME?', '+NAME:'')+'. Os lembretes de hoje pararam. Amanhã a gente continua.',true)},
+  unsleep:()=>{delete S.sleepLog[nightKey()];save();syncPlan();render()},
+  saveplan:()=>{const sp=sleep();sp.wake=$('#sw').value||sp.wake;sp.bed=$('#sb').value||sp.bed;sp.wind=+$('#swd').value;save();syncPlan();renderSono();toast('Plano de sono salvo.')},
+  ritual:v=>{const n=nightKey();S.days[n]=S.days[n]||{care:[]};const r=S.days[n].ritual=S.days[n].ritual||[];const i=+v;S.days[n].ritual=r.includes(i)?r.filter(x=>x!==i):[...r,i];save();renderSono()},
+  wortask:()=>{const l=$('#wor').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!l.length)return;snap();for(const t of l)S.tasks.push({id:uid(),t:t.slice(0,200),area:'',size:'pequena',money:false,step:'',status:'inbox',created:dayKey()});save();renderSono();toast('Foi pra caixa. Amanhã você decide o que fazer com isso.',true)},
+  worlet:()=>{const l=$('#wor').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!l.length)return;for(const t of l)S.worries.push({t:t.slice(0,200),day:dayKey()});S.worries=S.worries.slice(-100);save();renderSono();toast('Guardado. Pode soltar: não precisa resolver isso agora.')},
+  pushon:async()=>{try{await enablePush();sleep().notify=true;save();await syncPlan();renderSono();toast('Lembretes ligados. Vou mandar um teste.');A.testpush()}
+    catch(e){const m=e&&e.message;toast(m==='denied'?'Sem permissão para notificar. Libere nas configurações do navegador.':m==='ios'?'No iPhone, adicione o app à tela de início primeiro.':'Não consegui ativar neste aparelho.')}},
+  pushoff:async()=>{sleep().notify=false;save();await syncPlan();await dropPush();renderSono();toast('Lembretes desligados.')},
+  testpush:async()=>{try{const {data}=await sb.auth.getSession();const r=await fetch(SB_URL+'/functions/v1/sleep-reminders',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token,apikey:SB_KEY}});const j=await r.json();
+    toast(j.sent?'Teste enviado. Deve aparecer em instantes.':'Nenhum aparelho recebeu. Tente desligar e ativar de novo.')}catch(e){toast('Não consegui enviar o teste agora.')}},
+  sleepq:v=>{today().sleepq=v;save();renderHoje()},
   checkin:()=>{const d=today();d.energy=d.energy||'media';d.mood=d.mood||'calma';d.checked=true;save();renderHoje();
     toast(cap()===1?'Combinado: hoje é um dia leve. Uma âncora e, se der, mais uma coisinha.':'Bom começo. Agora escolha sua âncora.')},
   care:v=>{const d=today(),c=S.care[v];d.care=d.care.includes(c)?d.care.filter(x=>x!==c):[...d.care,c];save();renderHoje()},
@@ -622,7 +763,7 @@ $('#addt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrl
 $('#winf').onsubmit=e=>{e.preventDefault();const v=$('#wint').value.trim();if(!v)return;S.wins.push({id:uid(),t:v.slice(0,200),day:dayKey()});$('#wint').value='';save();renderFeitos();toast('Anotado. Isso conta.')};
 
 function setTab(v){tab=v;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===v));
-  for(const s of ['hoje','caixa','foco','feitos'])$('#v-'+s).hidden=s!==v;render();window.scrollTo({top:0})}
+  for(const s of ['hoje','caixa','foco','sono','feitos'])$('#v-'+s).hidden=s!==v;render();window.scrollTo({top:0})}
 function render(){
   const h=new Date().getHours();
   $('#hello').textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+(NAME?', '+NAME:'');
@@ -630,7 +771,7 @@ function render(){
   $('#today-line').textContent=fmtDay(dayKey()).replace(/^./,c=>c.toUpperCase())+'. '+(d&&d.checked
     ?(d.mood==='muita'?'Dia de ir com calma. Você não precisa dar conta de tudo.':d.energy==='baixa'?'Pouca energia: pouca coisa já está ótimo.':'Um passo de cada vez.')
     :'Um dia de cada vez. Hoje não precisa ser perfeito — só precisa ter um começo.');
-  if(tab==='hoje')renderHoje();if(tab==='caixa')renderCaixa();if(tab==='foco')renderFoco();if(tab==='feitos')renderFeitos();
+  if(tab==='hoje')renderHoje();if(tab==='caixa')renderCaixa();if(tab==='foco')renderFoco();if(tab==='sono')renderSono();if(tab==='feitos')renderFeitos();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!ME)return;if(rollover()){save();render()}pull()});
 if(!sb){showAuth();amsg('Não consegui carregar o sistema de login. Verifique a internet e recarregue a página.',true)}
