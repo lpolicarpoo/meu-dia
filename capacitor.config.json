@@ -1,0 +1,23 @@
+{
+  "appId": "io.github.lpolicarpoo.meudia",
+  "appName": "Meu Dia",
+  "webDir": "www",
+  "backgroundColor": "#2d3c9c",
+  "ios": {
+    "contentInset": "never"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#2d3c9c",
+      "showSpinner": false
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_moon",
+      "iconColor": "#2d3c9c"
+    }
+  }
+}

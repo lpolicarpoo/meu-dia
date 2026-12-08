@@ -1,0 +1,29 @@
+{
+  "name": "meu-dia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Meu Dia — organizador gentil para quem tem TDAH e ansiedade",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "sync": "npm run build && npx cap sync",
+    "ios": "npm run sync && npx cap open ios",
+    "android": "npm run sync && npx cap open android",
+    "assets": "npx @capacitor/assets generate --iconBackgroundColor '#2d3c9c' --iconBackgroundColorDark '#1b2468' --splashBackgroundColor '#2d3c9c' --splashBackgroundColorDark '#11142a'"
+  },
+  "dependencies": {
+    "@capacitor-community/apple-sign-in": "^7.1.0",
+    "@capacitor-community/speech-recognition": "^8.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/ios": "^9.1.1"
+  }
+}

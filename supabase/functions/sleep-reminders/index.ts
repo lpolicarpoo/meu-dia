@@ -82,10 +82,10 @@ async function runCron() {
       await sql`update public.sleep_plan set last_winddown = ${night} where user_id = ${p.user_id}`;
     } else if (p.sleep_on && !slept && last(p.last_bed) !== night && inWin(n, bed)) {
       sent += await sendTo(p.user_id, { tag: "bed", title: "Hora de deitar",
-        body: "Você combinou com você mesma(o) de dormir agora. O descanso de hoje é o foco e a calma de amanhã." });
+        body: "Você combinou consigo de dormir agora. O descanso de hoje é o foco e a calma de amanhã." });
       await sql`update public.sleep_plan set last_bed = ${night} where user_id = ${p.user_id}`;
     } else if (p.sleep_on && !slept && last(p.last_nudge) !== night && inWin(n, bed + 30)) {
-      sent += await sendTo(p.user_id, { tag: "nudge", title: "Ainda acordada(o)?",
+      sent += await sendTo(p.user_id, { tag: "nudge", title: "Ainda sem dormir?",
         body: "Sem bronca, só um lembrete gentil. Se não está conseguindo largar o dia, abra o app: tem uma respiração e um lugar pra deixar as preocupações." });
       await sql`update public.sleep_plan set last_nudge = ${night} where user_id = ${p.user_id}`;
     }
