@@ -20,6 +20,10 @@ O que já está pronto no código:
 2. Instale o **Android Studio** (developer.android.com/studio). Ele traz o Java e o SDK.
 3. Nesta pasta: `npm install`.
 
+### Testar no seu iPhone com conta Apple gratuita
+
+O modo *Debug* (botão ▶ do Xcode) gera o **Meu Dia teste**, com identificador próprio e sem "Continuar com Apple", que a conta gratuita não permite. O modo *Release* (*Archive*) gera o app das lojas. Com conta gratuita, o app de teste para de abrir após 7 dias: é só instalar de novo.
+
 ## 2. Contas
 
 | Loja | Custo | Onde |

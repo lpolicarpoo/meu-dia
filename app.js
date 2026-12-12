@@ -860,7 +860,9 @@ async function nativeInit(){
   if(!NATIVE)return;
   document.documentElement.classList.add('native');
   const {App,StatusBar,LocalNotifications:LN,Browser}=NP;
-  $('#applebtn').hidden=PLAT!=='ios'||!NP.SignInWithApple;
+  /* a versão de teste (conta Apple gratuita) não tem "Continuar com Apple" */
+  let appId='';try{appId=(await App.getInfo()).id}catch(e){}
+  $('#applebtn').hidden=PLAT!=='ios'||!NP.SignInWithApple||appId.endsWith('.teste');
   try{if(StatusBar)StatusBar.setStyle({style:'DARK'})}catch(e){}
   try{if(LN){const p=await LN.checkPermissions();NPERM=p.display==='granted'?'granted':p.display==='denied'?'denied':'prompt';
     LN.addListener('localNotificationActionPerformed',a=>{const t=a&&a.notification&&a.notification.extra&&a.notification.extra.tab;if(t&&ME)setTab(t)})}}catch(e){}
