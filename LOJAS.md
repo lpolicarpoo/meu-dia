@@ -43,10 +43,8 @@ O modo *Debug* (botão ▶ do Xcode) gera o **Meu Dia teste**, com identificador
 
 ## 4. Login com Google
 
-1. No Google Cloud Console, crie um cliente OAuth do tipo **Aplicativo da Web**:
-   - Origem: `https://lpolicarpoo.github.io`
-   - URI de redirecionamento: `https://fkdlscqbkguiltywokew.supabase.co/auth/v1/callback`
-2. No Supabase → Authentication → Sign In / Providers → Google, cole o Client ID e o Client Secret.
+- [x] Ativo no site e no iPhone (testado em 12/12/2026). Projeto `meu-dia-517504` no Google Cloud, cliente "Meu Dia" do tipo Aplicativo da Web, publicado para qualquer conta Google.
+- Se precisar refazer: origem `https://lpolicarpoo.github.io`, retorno `https://fkdlscqbkguiltywokew.supabase.co/auth/v1/callback`, e as chaves ficam em Supabase → Authentication → Sign In / Providers → Google.
 
 ## 5. Login com Apple (exigido pela Apple porque o app tem Google)
 
