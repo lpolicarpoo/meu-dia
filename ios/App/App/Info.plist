@@ -21,6 +21,8 @@
 	<string>O microfone é usado só quando você toca em "Falar", para transformar o que você diz em tarefas ou anotações.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>O reconhecimento de voz transforma o que você fala em texto quando você toca em "Falar". O áudio não é guardado pelo Meu Dia.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Com a sua autorização, o Meu Dia lê batimentos, passos e exercícios para perceber quando seu coração está acelerado sem você estar em movimento e sugerir uma pausa. Esses dados não saem do seu iPhone.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleLocalizations</key>

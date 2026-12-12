@@ -10,6 +10,8 @@ O que já está pronto no código:
 - [x] Excluir conta dentro do app, Política de Privacidade e Termos de Uso
 - [x] Linguagem neutra (sem "ansiosa/travada") e categorias genéricas para contas novas
 - [x] Dados de saúde fora do backup do Google (Android) e criptografia declarada como isenta (iPhone)
+- [x] Batimentos do relógio, opcional: Apple Watch pelo app Saúde (`ios/App/App/HeartPlugin.swift`) e relógios Android pelo Health Connect (`HeartPlugin.kt`)
+- [x] Segurança: só roda script do próprio app (CSP), dados importados são conferidos, dois aparelhos não apagam um ao outro, sair limpa o aparelho
 - [x] Somente iPhone (sem iPad) e só na vertical: menos telas de captura para enviar
 
 ## 1. Ferramentas (uma vez)
@@ -31,6 +33,8 @@ O que já está pronto no código:
 
 - [ ] Passar o projeto para o **plano Pro** (US$ 25/mês). No plano grátis, o projeto pausa após 7 dias sem uso.
 - [ ] **E-mails de verdade** (recuperar senha): Authentication → Emails → SMTP Settings, com um serviço como o Resend. A revisão das lojas testa isso.
+- [ ] **Confirmar e-mail no cadastro:** depois do SMTP, ligue Authentication → Sign In / Providers → Email → *Confirm email*. Hoje está desligado: alguém pode criar conta com o e-mail de outra pessoa.
+- [ ] **Senhas:** no mesmo lugar, mínimo de **8** caracteres (o app já pede 8; o servidor ainda aceita 6) e, no plano Pro, ligue *Prevent use of leaked passwords*.
 - [x] Endereço de volta do app (`io.github.lpolicarpoo.meudia://auth`) já está liberado em URL Configuration.
 
 ## 4. Login com Google
@@ -42,14 +46,14 @@ O que já está pronto no código:
 
 ## 5. Login com Apple (exigido pela Apple porque o app tem Google)
 
-1. Em developer.apple.com → Identifiers, crie o App ID `io.github.lpolicarpoo.meudia` com **Sign in with Apple** marcado.
+1. Em developer.apple.com → Identifiers, crie o App ID `io.github.lpolicarpoo.meudia` com **Sign in with Apple** e **HealthKit** (com *Background Delivery*) marcados.
 2. No Supabase → Providers → Apple, ative e coloque `io.github.lpolicarpoo.meudia` em **Client IDs**. Para o login nativo no iPhone, não precisa de chave secreta.
 
 ## 6. Gerar e enviar
 
 **iPhone**
 1. `npm run ios`. No Xcode, em *Signing & Capabilities*, escolha o seu time e confira se "Sign in with Apple" aparece.
-2. Rode num iPhone de verdade e teste: lembretes, "Falar", login com Apple e Google.
+2. Rode num iPhone de verdade e teste: batimentos com o Apple Watch, lembretes, "Falar", login com Apple e Google.
 3. *Product → Archive → Distribute App → App Store Connect*.
 
 **Android**
@@ -66,10 +70,11 @@ O que já está pronto no código:
 - [ ] **Formulários de privacidade:**
   - Apple (App Privacy): e-mail, nome, dados de saúde (energia, ansiedade, sono), conteúdo do usuário (tarefas). Tudo ligado à conta, nada usado para rastreamento.
   - Google (Data safety): os mesmos dados, criptografados em trânsito; a pessoa pode pedir exclusão dentro do app.
-  - Google (Health apps declaration): app de bem-estar, não é dispositivo médico.
+  - Batimentos, passos e exercícios: são lidos e usados só no aparelho, nunca enviados. Na Apple, dado que não sai do aparelho não conta como coletado; nas notas para a revisão, explique onde ligar a função (O que eu fiz → Ajustes).
+  - Google (Health apps declaration): app de bem-estar, não é dispositivo médico. Declare o uso do **Health Connect** (batimentos, repouso, passos, exercícios) e o motivo de cada um; a aprovação é obrigatória antes de publicar.
 - [ ] **Classificação etária:** responda os questionários; o app cita ansiedade e o CVV, mas não tem conteúdo impróprio.
 - [ ] **Conta de demonstração para a revisão da Apple:** crie uma conta de teste e informe e-mail e senha em *App Review Information*.
 
 ## Atualizar o app depois
 
-Mudanças no `index.html` vão para o site na hora (GitHub Pages). Para os apps: `npm run sync`, aumente a versão (Xcode: *Version/Build*; Android: `versionCode`/`versionName` em `android/app/build.gradle`) e envie de novo.
+Mudanças no `index.html` e no `app.js` vão para o site na hora (GitHub Pages). Para os apps: `npm run sync`, aumente a versão (Xcode: *Version/Build*; Android: `versionCode`/`versionName` em `android/app/build.gradle`) e envie de novo.

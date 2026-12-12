@@ -2,10 +2,12 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Privacidade · Meu Dia</title>
 <link rel="icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#11142a);--ink:light-dark(#1b1d33,#eef0fb);--mut:light-dark(#585c7c,#a9aecb);--card:light-dark(#f3f4fb,#1a1e3a);--band:light-dark(#2d3c9c,#1b2468);--ultra:light-dark(#3346a8,#9aa8ff)}
 *{box-sizing:border-box}
@@ -27,7 +29,7 @@ small{color:var(--mut)}
 <header>
   <p style="margin:0 0 8px"><a href="./">← Voltar para o Meu Dia</a></p>
   <h1>Política de Privacidade</h1>
-  <p style="margin:6px 0 0;opacity:.85">Versão de 8 de dezembro de 2026 · <a href="termos.html">Termos de Uso</a></p>
+  <p style="margin:6px 0 0;opacity:.85">Versão de 11 de dezembro de 2026 · <a href="termos.html">Termos de Uso</a></p>
 </header>
 <main>
   <div class="sum">
@@ -47,10 +49,11 @@ small{color:var(--mut)}
     <li><b>Bem-estar:</b> como você está de energia, ansiedade e sono no check-in, seus horários de dormir e acordar, e as preocupações que você escrever.</li>
     <li><b>Lembretes:</b> no site, se você ativar notificações, um endereço técnico do seu navegador para conseguirmos entregá-las. No app para celular, os lembretes são agendados no próprio aparelho.</li>
     <li><b>Microfone:</b> só quando você toca em "Falar". O áudio é transformado em texto pelo reconhecimento de voz do próprio celular ou navegador (Apple ou Google) e não é guardado pelo Meu Dia.</li>
+    <li><b>Batimentos do relógio (opcional):</b> só no app para celular e só se você ligar. O app lê do app Saúde do iPhone ou do Health Connect do Android seus batimentos, batimentos em repouso, passos e exercícios, para perceber quando o coração está acelerado sem movimento e sugerir uma pausa. <b>Essas leituras ficam no aparelho:</b> não são gravadas, não vão para a sua conta, não são vistas por ninguém e nunca são usadas para publicidade. Para parar, desligue em "O que eu fiz → Ajustes" ou retire a permissão nos ajustes do celular.</li>
   </ul>
 
   <h2>Por que isso é um dado sensível</h2>
-  <p>Informações sobre ansiedade, humor e sono são <b>dados pessoais sensíveis de saúde</b> pela Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018). Por isso só tratamos esses dados com o seu <b>consentimento</b>, dado ao criar a conta (art. 11, I), e somente para fazer o app funcionar para você.</p>
+  <p>Informações sobre ansiedade, humor e sono são <b>dados pessoais sensíveis de saúde</b> pela Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018). Por isso só tratamos esses dados com o seu <b>consentimento</b>, dado ao criar a conta e, no caso dos batimentos, pedido à parte quando você liga a função (art. 11, I), e somente para fazer o app funcionar para você.</p>
 
   <h2>Onde os dados ficam</h2>
   <p>Os dados ficam no <b>Supabase</b>, em servidores na região de São Paulo, com conexão criptografada. O site em si é publicado pelo GitHub Pages, que não recebe seus dados do app. No site, as notificações passam pelo serviço de notificação do navegador (Google, Apple ou Mozilla), que recebe só o texto do lembrete. No app para celular, elas não saem do aparelho.</p>
@@ -59,7 +62,7 @@ small{color:var(--mut)}
   <p>Regras do banco de dados garantem que cada conta só acessa as próprias informações. A pessoa responsável pela manutenção técnica do app tem acesso administrativo ao banco e só o usa para manter o serviço funcionando, nunca para ler o seu conteúdo por curiosidade ou para qualquer outro fim.</p>
 
   <h2>Por quanto tempo</h2>
-  <p>Enquanto sua conta existir. Para manter o app leve, tarefas concluídas, anotações e registros de mais de 90 dias são apagados automaticamente. Ao excluir a conta, tudo é apagado na hora.</p>
+  <p>Enquanto sua conta existir. Para manter o app leve, tarefas concluídas, anotações e registros de mais de 90 dias são apagados automaticamente. Ao excluir a conta, tudo é apagado na hora. Ao sair da conta, a cópia que fica no aparelho também é apagada, a não ser que haja mudanças ainda não enviadas por falta de internet.</p>
 
   <h2>Seus direitos</h2>
   <ul>

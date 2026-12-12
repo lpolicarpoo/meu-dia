@@ -5,6 +5,7 @@
   "description": "Meu Dia — organizador gentil para quem tem TDAH e ansiedade",
   "scripts": {
     "build": "node scripts/build-web.mjs",
+    "test": "node scripts/test.mjs",
     "sync": "npm run build && npx cap sync",
     "ios": "npm run sync && npx cap open ios",
     "android": "npm run sync && npx cap open android",
@@ -24,6 +25,8 @@
   "devDependencies": {
     "@capacitor/android": "^9.1.1",
     "@capacitor/cli": "^9.1.1",
-    "@capacitor/ios": "^9.1.1"
+    "@capacitor/ios": "^9.1.1",
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource-variable/nunito-sans": "^5.3.1"
   }
 }

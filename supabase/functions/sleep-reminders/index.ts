@@ -6,8 +6,10 @@ import postgres from "npm:postgres@3.4.5";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2 });
 const SITE = "https://lpolicarpoo.github.io/meu-dia/";
+// só o site pode chamar pelo navegador
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://lpolicarpoo.github.io",
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
@@ -31,11 +33,24 @@ async function loadKeys() {
   return keys;
 }
 
+// só os serviços oficiais de notificação dos navegadores (mesma lista de register_push no banco)
+const PUSH_HOST = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/;
+const okHost = (u: string) => { try { const x = new URL(u); return x.protocol === "https:" && PUSH_HOST.test(x.hostname); } catch { return false; } };
+// compara sem revelar, pelo tempo de resposta, quantas letras estavam certas
+async function sameSecret(a: string, b: string) {
+  const h = async (s: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  const [x, y] = [await h(a), await h(b)];
+  let d = 0;
+  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
+  return d === 0;
+}
+
 type Msg = { title: string; body: string; tag: string };
 async function sendTo(userId: string, msg: Msg) {
   const subs = await sql`select endpoint, p256dh, auth from public.push_subscriptions where user_id = ${userId}`;
   let ok = 0;
   for (const s of subs) {
+    if (!okHost(s.endpoint)) continue;
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
@@ -66,8 +81,18 @@ const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${Str
 
 async function runCron() {
   const plans = await sql`select * from public.sleep_plan where notify = true`;
-  let sent = 0;
+  let sent = 0, failed = 0;
+  // o erro de uma conta não pode deixar as outras sem lembrete
   for (const p of plans) {
+    try { sent += await runPlan(p); } catch (e) { failed++; console.error("plano", (e as Error).message); }
+  }
+  return { plans: plans.length, sent, failed };
+}
+
+// deno-lint-ignore no-explicit-any
+async function runPlan(p: any) {
+  let sent = 0;
+  {
     let tz = p.tz;
     try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { tz = "America/Sao_Paulo"; }
     const now = local(tz);
@@ -115,7 +140,7 @@ async function runCron() {
       await sql`update public.sleep_plan set last_worry = ${now.date} where user_id = ${p.user_id}`;
     }
   }
-  return { plans: plans.length, sent };
+  return sent;
 }
 
 Deno.serve(async (req) => {
@@ -124,7 +149,8 @@ Deno.serve(async (req) => {
     const k = await loadKeys();
     const url = new URL(req.url);
     if (url.searchParams.has("vapid")) return json({ publicKey: k.pub });
-    if (k.cron && req.headers.get("x-cron-secret") === k.cron) return json(await runCron());
+    const cron = req.headers.get("x-cron-secret");
+    if (k.cron && cron && await sameSecret(cron, k.cron)) return json(await runCron());
 
     // teste: precisa estar logada(o)
     const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
