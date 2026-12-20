@@ -16,7 +16,7 @@ const SLEEPQ=[['bem','Dormi bem'],['mais','Mais ou menos'],['mal','Dormi mal']];
 const MOOD=[['calma','Tranquilidade'],['alguma','Um pouco de ansiedade'],['muita','Muita ansiedade']];
 const SB_URL='https://fkdlscqbkguiltywokew.supabase.co';
 const SB_KEY='sb_publishable_ESqFJF_rno521CWxfzhK3A_McYYYTPx';
-const CONSENT_V='2026-12-11';
+const CONSENT_V='2026-12-20';
 /* app nativo (Android / iPhone, via Capacitor) */
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()),PLAT=NATIVE?CAP.getPlatform():'web',NP=NATIVE?CAP.Plugins:{};
 const WEB='https://lpolicarpoo.github.io/meu-dia/',SCHEME='io.github.lpolicarpoo.meudia';
@@ -243,9 +243,12 @@ async function pull(){
   }
   if(dirty()){clearTimeout(pushT);await push()}else sync('Salvo na sua conta');
 }
+// anota que o app foi aberto hoje (só o dia); o servidor ignora quem ainda não concordou com a política
+let usedOn='';
+function useDay(){const d=new Date().toDateString();if(!sb||!ME||usedOn===d)return;usedOn=d;sb.rpc('register_use').then(({error})=>{if(error)usedOn=''},()=>{usedOn=''})}
 function startApp(user){
   if(ME===user.id)return;
-  ME=user.id;KEY='meudia-'+ME;
+  ME=user.id;KEY='meudia-'+ME;usedOn='';
   const m=user.user_metadata||{};
   NAME=String(m.display_name||m.full_name||m.name||(user.email||'').split('@')[0]||'').trim().split(/\s+/)[0].slice(0,24);
   let L=null;try{L=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -257,12 +260,12 @@ function startApp(user){
   sleep();
   rem();
   if(!m.consent_at||String(m.consent_version||'')<CONSENT_V)setTimeout(()=>{gate=true;open(`<h2>Antes de continuar</h2>
-    <p class="hint">O Meu Dia guarda informações sobre seu bem-estar, como energia, ansiedade e sono. Pela lei (LGPD), esses são dados sensíveis de saúde, e só usamos com a sua autorização.${m.consent_at?' Atualizamos nossos documentos para explicar a leitura dos batimentos do relógio, que é opcional e só funciona se você ligar.':''}</p>
+    <p class="hint">O Meu Dia guarda informações sobre seu bem-estar, como energia, ansiedade e sono. Pela lei (LGPD), esses são dados sensíveis de saúde, e só usamos com a sua autorização.${m.consent_at?' Atualizamos nossa política: o app passa a anotar os dias em que você o abriu, só para contarmos quantas pessoas usam. O que você escreve e sente não entra nessa conta. Ela também explica a leitura dos batimentos do relógio, que é opcional.':''}</p>
     <ul class="tips"><li>Seus dados servem só para o app funcionar para você.</li><li>Nada de anúncios, venda de dados ou rastreadores.</li><li>Você pode copiar ou excluir tudo quando quiser.</li></ul>
     <p class="small"><a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a></p>
     <div class="row" style="margin-top:12px"><button class="btn" data-a="consentyes">Concordo e quero continuar</button><button class="link" data-a="consentno">Não concordo (sair)</button></div>`)},50);
   const qt=new URLSearchParams(location.search).get('tab');
-  setTab(['hoje','caixa','foco','sono','feitos'].includes(qt)?qt:'hoje');pull().then(pullPlan).then(()=>{heartWatch();heartCheck()});
+  setTab(['hoje','caixa','foco','sono','feitos'].includes(qt)?qt:'hoje');useDay();pull().then(pullPlan).then(()=>{heartWatch();heartCheck()});
 }
 function forget(k){try{localStorage.removeItem(k);localStorage.removeItem(k+'-base')}catch(e){}}
 function showAuth(){
@@ -682,7 +685,7 @@ const A={
     forget(KEY);heartForget();clearTimeout(pushT);ME=null;
     close();await sb.auth.signOut();showAuth();setMode('in');amsg('Sua conta e todos os seus dados foram excluídos. Cuide-se.')},
   consentyes:async()=>{const {error}=await sb.auth.updateUser({data:{consent_at:new Date().toISOString(),consent_version:CONSENT_V}});
-    if(error)return toast('Não consegui salvar. Tente de novo.');gate=false;close()},
+    if(error)return toast('Não consegui salvar. Tente de novo.');gate=false;close();usedOn='';useDay()},
   consentno:async()=>{gate=false;close();await A.logout()},
   wipeyes:async()=>{const keep=S.care;undoSnap=null;S=fresh();S.tasks=[];S.care=keep;save();close();render();toast('Pronto. Começo novo.')},
   close:()=>close(),
@@ -878,7 +881,7 @@ async function nativeInit(){
       if(code){amsg('Um instante…');const {error}=await sb.auth.exchangeCodeForSession(code);amsg(error?trErr(error):'',!!error)}
       else if(err)amsg(/invalid|expired/i.test(err)?linkErr(err):'O login não funcionou ('+err+'). Tente de novo.',true)});
     App.addListener('backButton',()=>{if(!$('#ov').hidden){if(!gate)close();return}if(ME&&tab!=='hoje'){setTab('hoje');return}App.minimizeApp()});
-    App.addListener('resume',()=>{if(!ME)return;if(rollover()){save();render()}pull();planLocal();heartCheck()});
+    App.addListener('resume',()=>{if(!ME)return;if(rollover()){save();render()}pull();useDay();planLocal();heartCheck()});
   }
   /* links (privacidade, termos, sites) abrem no navegador do sistema, sem tirar a pessoa do app */
   document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');if(!/^https?:|\.html/.test(h))return;
@@ -886,7 +889,7 @@ async function nativeInit(){
 }
 nativeInit();
 if(!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!ME)return;if(rollover()){save();render()}pull()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!ME)return;if(rollover()){save();render()}pull();useDay()});
 if(!sb){showAuth();amsg('Não consegui carregar o sistema de login. Verifique a internet e recarregue a página.',true)}
 else{
   sb.auth.onAuthStateChange((ev,session)=>{

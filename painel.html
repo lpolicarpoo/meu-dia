@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https://fkdlscqbkguiltywokew.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gestão · Meu Dia</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11142a);--ink:light-dark(#1b1d33,#eef0fb);--mut:light-dark(#585c7c,#a9aecb);--card:light-dark(#f3f4fb,#1a1e3a);--line:light-dark(#dfe2f1,#2e3360);--band:light-dark(#2d3c9c,#1b2468);--ultra:light-dark(#3346a8,#9aa8ff)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid #f2c14e;outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:var(--band);color:#fff;padding:calc(22px + env(safe-area-inset-top,0px)) 0 20px}
+header a{color:#fff}header p{margin:6px 0 0;opacity:.88}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,6vw,40px)}h2{font-size:21px}
+main.wrap{padding-top:22px;padding-bottom:64px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tile,.card{background:var(--card);border-radius:16px;padding:16px 18px}
+.tile b{display:block;font-size:34px;line-height:1.15;font-weight:700}
+.tile span{font-weight:700;font-size:15px}.tile small,.sub{display:block;color:var(--mut);font-size:14px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:26px 0 12px}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:8px 14px;min-height:40px;font-weight:700;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ultra)}
+.card{margin-bottom:14px}
+.plot{position:relative;margin-top:12px}.plot svg{display:block;width:100%;height:190px;overflow:visible}
+.plot text{fill:var(--mut);font-size:12px}.grid{stroke:var(--line);stroke-width:1}
+.mark{fill:var(--ultra)}.curve{fill:none;stroke:var(--ultra);stroke-width:2;stroke-linejoin:round}
+.hit{fill:transparent}.hit:hover,.hit:focus{fill:var(--ultra);fill-opacity:.1;outline:none}
+.tip{position:absolute;top:-6px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:9px;padding:5px 10px;font-size:14px;white-space:nowrap;pointer-events:none}
+details{margin-top:8px}summary{cursor:pointer;font-weight:700;padding:10px 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+.btn{background:var(--ultra);color:var(--bg);border:0;border-radius:12px;padding:11px 18px;font-weight:700;min-height:44px}
+.link{background:none;border:0;color:var(--ultra);font-weight:700;text-decoration:underline;min-height:44px;padding:8px 4px}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(2,1fr)}}
+#gate{max-width:520px;margin:20px auto}a{color:var(--ultra)}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Gestão do Meu Dia</h1><p>Só totais. Nenhuma tarefa, anotação ou humor aparece aqui.</p></div></header>
+<main class="wrap">
+  <section id="gate" class="card" role="status"><h2 id="gh">Carregando…</h2><p id="gp"></p>
+    <button class="btn" id="glogin" hidden>Entrar com Google</button></section>
+  <div id="data" hidden>
+    <div class="tiles" id="tiles"></div>
+    <div class="bar"><h2>Evolução</h2>
+      <div class="seg"><button data-r="days" aria-pressed="true">30 dias</button><button data-r="weeks" aria-pressed="false">12 semanas</button></div></div>
+    <div class="card"><h2>Pessoas que usaram</h2><span class="sub" id="since"></span><div class="plot" id="pactive"></div></div>
+    <div class="card"><h2>Contas novas</h2><span class="sub" id="subnew"></span><div class="plot" id="pnew"></div></div>
+    <div class="card"><h2>Total de contas</h2><span class="sub">Contas excluídas saem da conta toda, inclusive dos dias passados</span><div class="plot" id="ptotal"></div></div>
+    <details><summary>Ver os números em tabela</summary><div class="scroll"><table><thead><tr><th id="thd">Dia</th><th>Usaram</th><th>Novas</th><th>Total</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    <p><button class="link" id="reload">Atualizar</button> <a href="./">Abrir o Meu Dia</a></p>
+  </div>
+</main>
+<script src="vendor/supabase.js"></script><script src="painel.js"></script>
+</body>
+</html>
