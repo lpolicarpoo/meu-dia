@@ -278,6 +278,9 @@ const HERE=NATIVE?SCHEME+'://auth':location.origin+location.pathname;
 const PT={'Invalid login credentials':'E-mail ou senha incorretos.','User already registered':'Esse e-mail já tem conta. Toque em "Entrar".','Email not confirmed':'Falta confirmar seu e-mail: abra a mensagem que enviamos e toque no link.','email rate limit exceeded':'Muitos e-mails enviados agora há pouco. Espere uma hora e tente de novo, ou entre com o Google.','Error sending confirmation email':'Não consegui enviar o e-mail de confirmação. Tente de novo daqui a pouco, ou entre com o Google.','Unable to validate email address: invalid format':'Esse e-mail não parece válido.'};
 function amsg(t,err){const m=$('#authmsg');m.textContent=t||'';m.className='msg'+(err?' err':'')}
 function trErr(e){const t=e&&e.message||'';if(PT[t])return PT[t];if(/at least \d+/i.test(t))return 'A senha precisa ter pelo menos 8 caracteres.';if(/rate limit|too many|seconds/i.test(t))return 'Muitas tentativas seguidas. Espere um minutinho e tente de novo.';if(/code verifier/i.test(t))return 'Abra o link do e-mail no mesmo celular em que você pediu. Se precisar, peça outro em "Esqueci minha senha".';if(/provider is not enabled/i.test(t))return 'Esse jeito de entrar ainda não foi ativado. Use e-mail e senha por enquanto.';return 'Algo deu errado: '+t}
+// confere se o domínio do e-mail existe; na dúvida (sem internet, demora) deixa seguir
+async function domainOk(email){try{const r=await fetch(SB_URL+'/functions/v1/email-domain',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({domain:email.split('@').pop()}),signal:AbortSignal.timeout(5000)});return !r.ok||(await r.json()).ok!==false}catch(e){return true}}
+const linkErr=t=>/invalid|expired/i.test(t)?'Esse link não vale mais. Se você pediu mais de um e-mail, abra o link do mais recente. Se já confirmou, é só entrar.':'O link não funcionou ('+t+'). Tente de novo.';
 function setMode(m){mode=m;recovering=false;
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
   $('#namebox').hidden=m!=='up';$('#consentbox').hidden=m!=='up';$('#emailbox').hidden=false;$('#passbox').hidden=m==='forgot';
@@ -301,9 +304,10 @@ $('#authf').onsubmit=async e=>{e.preventDefault();if(!sb)return amsg('Não conse
     else if(mode==='up'){
       const name=$('#an').value.trim();
       if(!$('#acon').checked){btn.disabled=false;return amsg('Para criar a conta, leia e aceite a Política de Privacidade.',true)}
+      if(!await domainOk(email)){btn.disabled=false;$('#ae').focus();return amsg('"'+email.split('@').pop()+'" não existe ou não recebe e-mails, então a confirmação não chegaria. Confira se digitou certo.',true)}
       const {data,error}=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:HERE,data:{display_name:name,consent_at:new Date().toISOString(),consent_version:CONSENT_V}}});
       if(error)throw error;
-      if(!data.session)amsg('Quase lá! Enviamos um e-mail para '+email+'. Toque no link para confirmar e depois é só entrar. Se não chegar, olhe o spam. Se você já tinha conta, toque em "Entrar".');}
+      if(!data.session)amsg('Quase lá! Enviamos um e-mail para '+email+'. Toque no link para confirmar e depois é só entrar. Se não chegar, olhe o spam. Se pedir mais de uma vez, só o último link vale. Se você já tinha conta, toque em "Entrar".');}
     else{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:HERE});if(error)throw error;
       amsg('Se esse e-mail tiver conta, o link chega em instantes. Confira também o spam.')}
   }catch(err){amsg(trErr(err),true)}
@@ -872,7 +876,7 @@ async function nativeInit(){
       const u=new URL(url.replace(SCHEME+'://','https://app/'));const code=u.searchParams.get('code');
       const err=u.searchParams.get('error_description')||new URLSearchParams(u.hash.slice(1)).get('error_description');
       if(code){amsg('Um instante…');const {error}=await sb.auth.exchangeCodeForSession(code);amsg(error?trErr(error):'',!!error)}
-      else if(err)amsg('O login não funcionou ('+err+'). Tente de novo.',true)});
+      else if(err)amsg(/invalid|expired/i.test(err)?linkErr(err):'O login não funcionou ('+err+'). Tente de novo.',true)});
     App.addListener('backButton',()=>{if(!$('#ov').hidden){if(!gate)close();return}if(ME&&tab!=='hoje'){setTab('hoje');return}App.minimizeApp()});
     App.addListener('resume',()=>{if(!ME)return;if(rollover()){save();render()}pull();planLocal();heartCheck()});
   }
@@ -891,6 +895,6 @@ else{
     if(recovering)return;
     if(session&&session.user)setTimeout(()=>startApp(session.user),0);else if(ev!=='INITIAL_SESSION'||!session)showAuth();
   });
-  const err=new URLSearchParams(location.hash.slice(1)).get('error_description');if(err){showAuth();amsg('O link não funcionou ('+err+'). Tente de novo.',true)}
+  const err=new URLSearchParams(location.hash.slice(1)).get('error_description');if(err){showAuth();amsg(linkErr(err),true)}
 }
 }
