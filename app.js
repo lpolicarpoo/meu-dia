@@ -275,7 +275,7 @@ function showAuth(){
 /* ---------- login ---------- */
 let mode='in',recovering=false;
 const HERE=NATIVE?SCHEME+'://auth':location.origin+location.pathname;
-const PT={'Invalid login credentials':'E-mail ou senha incorretos.','User already registered':'Esse e-mail já tem conta. Toque em "Entrar".','Email not confirmed':'Falta confirmar seu e-mail: abra a mensagem que enviamos e toque no link.','Unable to validate email address: invalid format':'Esse e-mail não parece válido.'};
+const PT={'Invalid login credentials':'E-mail ou senha incorretos.','User already registered':'Esse e-mail já tem conta. Toque em "Entrar".','Email not confirmed':'Falta confirmar seu e-mail: abra a mensagem que enviamos e toque no link.','email rate limit exceeded':'Muitos e-mails enviados agora há pouco. Espere uma hora e tente de novo, ou entre com o Google.','Error sending confirmation email':'Não consegui enviar o e-mail de confirmação. Tente de novo daqui a pouco, ou entre com o Google.','Unable to validate email address: invalid format':'Esse e-mail não parece válido.'};
 function amsg(t,err){const m=$('#authmsg');m.textContent=t||'';m.className='msg'+(err?' err':'')}
 function trErr(e){const t=e&&e.message||'';if(PT[t])return PT[t];if(/at least \d+/i.test(t))return 'A senha precisa ter pelo menos 8 caracteres.';if(/rate limit|too many|seconds/i.test(t))return 'Muitas tentativas seguidas. Espere um minutinho e tente de novo.';if(/code verifier/i.test(t))return 'Abra o link do e-mail no mesmo celular em que você pediu. Se precisar, peça outro em "Esqueci minha senha".';if(/provider is not enabled/i.test(t))return 'Esse jeito de entrar ainda não foi ativado. Use e-mail e senha por enquanto.';return 'Algo deu errado: '+t}
 function setMode(m){mode=m;recovering=false;
@@ -303,7 +303,7 @@ $('#authf').onsubmit=async e=>{e.preventDefault();if(!sb)return amsg('Não conse
       if(!$('#acon').checked){btn.disabled=false;return amsg('Para criar a conta, leia e aceite a Política de Privacidade.',true)}
       const {data,error}=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:HERE,data:{display_name:name,consent_at:new Date().toISOString(),consent_version:CONSENT_V}}});
       if(error)throw error;
-      if(!data.session)amsg('Conta criada! Enviamos um e-mail para '+email+'. Abra e toque no link para confirmar — depois é só entrar.');}
+      if(!data.session)amsg('Quase lá! Enviamos um e-mail para '+email+'. Toque no link para confirmar e depois é só entrar. Se não chegar, olhe o spam. Se você já tinha conta, toque em "Entrar".');}
     else{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:HERE});if(error)throw error;
       amsg('Se esse e-mail tiver conta, o link chega em instantes. Confira também o spam.')}
   }catch(err){amsg(trErr(err),true)}
