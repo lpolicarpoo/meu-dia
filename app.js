@@ -16,7 +16,7 @@ const SLEEPQ=[['bem','Dormi bem'],['mais','Mais ou menos'],['mal','Dormi mal']];
 const MOOD=[['calma','Tranquilidade'],['alguma','Um pouco de ansiedade'],['muita','Muita ansiedade']];
 const SB_URL='https://fkdlscqbkguiltywokew.supabase.co';
 const SB_KEY='sb_publishable_ESqFJF_rno521CWxfzhK3A_McYYYTPx';
-const CONSENT_V='2026-12-20';
+const CONSENT_V='2026-12-27';
 /* app nativo (Android / iPhone, via Capacitor) */
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()),PLAT=NATIVE?CAP.getPlatform():'web',NP=NATIVE?CAP.Plugins:{};
 const WEB='https://omeudia.app/',SCHEME='io.github.lpolicarpoo.meudia';
@@ -260,7 +260,7 @@ function startApp(user){
   sleep();
   rem();
   if(!m.consent_at||String(m.consent_version||'')<CONSENT_V)setTimeout(()=>{gate=true;open(`<h2>Antes de continuar</h2>
-    <p class="hint">O Meu Dia guarda informações sobre seu bem-estar, como energia, ansiedade e sono. Pela lei (LGPD), esses são dados sensíveis de saúde, e só usamos com a sua autorização.${m.consent_at?' Atualizamos nossa política: o app passa a anotar os dias em que você o abriu, só para contarmos quantas pessoas usam. O que você escreve e sente não entra nessa conta. Ela também explica a leitura dos batimentos do relógio, que é opcional.':''}</p>
+    <p class="hint">O Meu Dia guarda informações sobre seu bem-estar, como energia, ansiedade e sono. Pela lei (LGPD), esses são dados sensíveis de saúde, e só usamos com a sua autorização.${m.consent_at?' Atualizamos nossa política: agora existe o "Fale com a gente", para contar um problema, sugerir melhorias ou pedir ajuda. A gestão do app vê o seu e-mail, a data do cadastro, os dias de uso e as mensagens que você enviar por lá. O que você escreve nas tarefas e o que sente continuam só seus.':''}</p>
     <ul class="tips"><li>Seus dados servem só para o app funcionar para você.</li><li>Nada de anúncios, venda de dados ou rastreadores.</li><li>Você pode copiar ou excluir tudo quando quiser.</li></ul>
     <p class="small"><a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a></p>
     <div class="row" style="margin-top:12px"><button class="btn" data-a="consentyes">Concordo e quero continuar</button><button class="link" data-a="consentno">Não concordo (sair)</button></div>`)},50);
@@ -584,6 +584,21 @@ function renderFeitos(){
 /* ---------- janelas ---------- */
 function open(html){$('#sheet').innerHTML=html;$('#ov').hidden=false;const f=$('#sheet').querySelector('input,textarea,select,button');if(f)f.focus()}
 function close(){$('#ov').hidden=true;$('#sheet').innerHTML=''}
+const TK={problema:'Algo não funciona',melhoria:'Sugestão ou ouvidoria',duvida:'Dúvida ou ajuda',excluir:'Pedido de exclusão de conta'};
+const TS={aberto:'Recebido',respondido:'Respondido',resolvido:'Resolvido'};
+async function openContact(){
+  if(!sb||!ME)return toast('Entre na sua conta para falar com a gente.');
+  open(`<h2>Fale com a gente</h2><p class="hint">Conte um problema, sugira uma melhoria ou tire uma dúvida. Quem lê é a gestão do Meu Dia, e a resposta aparece aqui. Não precisa escrever dados de saúde.</p>
+    <label class="small" for="tkind">Sobre o quê?</label><select id="tkind">${Object.entries(TK).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>
+    <label class="small" for="tmsg">Sua mensagem</label><textarea id="tmsg" maxlength="2000"></textarea>
+    <p class="small" id="tdel" hidden>Para excluir a conta na hora, use "Excluir minha conta" em Ajustes. Use este pedido se não estiver conseguindo.</p>
+    <div class="row" style="margin-top:8px"><button class="btn" data-a="sendticket">Enviar</button><button class="ghost" data-a="close">Fechar</button></div>
+    <div id="tlist"><p class="small">Carregando suas mensagens…</p></div>`);
+  $('#tkind').onchange=e=>{$('#tdel').hidden=e.target.value!=='excluir'};
+  const {data,error}=await sb.rpc('my_tickets');const box=$('#tlist');if(!box)return;
+  if(error)return box.innerHTML='<p class="small">Não consegui carregar suas mensagens agora.</p>';
+  box.innerHTML=data.length?'<h3 style="margin-top:18px">Suas mensagens</h3>'+data.map(t=>`<div class="card" style="margin:8px 0;padding:12px 14px"><p class="small"><b>${esc(TK[t.kind]||t.kind)}</b> · ${new Date(t.created_at).toLocaleDateString('pt-BR')} · ${esc(TS[t.status]||t.status)}</p><p style="white-space:pre-wrap;margin:6px 0">${esc(t.message)}</p>${t.reply?`<p class="small" style="white-space:pre-wrap;border-left:3px solid currentColor;padding-left:10px;margin:8px 0 0"><b>Resposta:</b> ${esc(t.reply)}</p>`:''}</div>`).join(''):'';
+}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&!gate)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden&&!gate)close()});
 
@@ -678,9 +693,10 @@ const A={
   worrytask:v=>{snap();const w=S.worries.find(x=>x.id===v);if(!w)return;w.done=true;S.tasks.push({id:uid(),t:w.t,area:'',size:'pequena',money:false,step:'',status:'inbox',created:dayKey()});save();renderHoje();toast('Virou tarefa na caixa. Agora tem um plano.',true)},
   worrylet:v=>{snap();const w=S.worries.find(x=>x.id===v);if(!w)return;w.done=true;save();renderHoje();toast('Solto. Você já deu atenção a isso hoje.',true)},
   delacc:()=>{gate=false;open(`<h2>Excluir minha conta?</h2><p class="hint">Seu login, suas tarefas, check-ins, plano de sono e lembretes serão apagados para sempre, na hora. Não dá para desfazer. Se quiser guardar algo, use antes "Copiar meus dados".</p>
+    <label class="small" for="delwhy">Se quiser, conte por que está saindo (opcional, sem dados pessoais). Isso ajuda a melhorar o app.</label><textarea id="delwhy" maxlength="500"></textarea>
     <div class="row"><button class="btn" style="background:#c2416b;color:#fff" data-a="delaccyes">Sim, excluir tudo</button><button class="ghost" data-a="close">Cancelar</button></div>`)},
   delaccyes:async()=>{const b=document.querySelector('[data-a=delaccyes]');if(b)b.disabled=true;
-    await dropPush();const {error}=await sb.rpc('delete_my_account');
+    const why=($('#delwhy')||{}).value||'';await dropPush();const {error}=await sb.rpc('delete_my_account',why.trim()?{p_reason:why.trim().slice(0,500)}:{});
     if(error){if(b)b.disabled=false;return toast('Não consegui excluir agora. Verifique a internet e tente de novo.')}
     forget(KEY);heartForget();clearTimeout(pushT);ME=null;
     close();await sb.auth.signOut();showAuth();setMode('in');amsg('Sua conta e todos os seus dados foram excluídos. Cuide-se.')},
@@ -688,6 +704,12 @@ const A={
     if(error)return toast('Não consegui salvar. Tente de novo.');gate=false;close();usedOn='';useDay()},
   consentno:async()=>{gate=false;close();await A.logout()},
   wipeyes:async()=>{const keep=S.care;undoSnap=null;S=fresh();S.tasks=[];S.care=keep;save();close();render();toast('Pronto. Começo novo.')},
+  contact:()=>openContact(),
+  sendticket:async()=>{const k=$('#tkind').value,m=$('#tmsg').value.trim(),b=document.querySelector('[data-a=sendticket]');
+    if(m.length<3)return toast('Escreva um pouco mais, por favor.');if(b)b.disabled=true;
+    const {error}=await sb.rpc('send_ticket',{p_kind:k,p_message:m.slice(0,2000),p_platform:PLAT});
+    if(error){if(b)b.disabled=false;return toast(error.code==='54000'?'Você já mandou muitas mensagens hoje. Tente amanhã.':'Não consegui enviar. Verifique a internet e tente de novo.')}
+    toast('Recebido. Obrigado por contar! A resposta aparece aqui no "Fale com a gente".',true);openContact()},
   close:()=>close(),
   energy:v=>{today().energy=v;save();renderHoje()},
   mood:v=>{today().mood=v;save();renderHoje()},

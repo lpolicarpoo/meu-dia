@@ -34,7 +34,7 @@ function plot(box,key,kind,words){
   box.replaceChildren(svg,tip)}
 
 function draw(){
-  if(!D)return;$('#gate').hidden=true;$('#data').hidden=false;
+  if(!D)return;$('#gate').hidden=true;$('#data').hidden=false;if(view!=='nums')return;
   const wk=range==='weeks';
   $('#tiles').replaceChildren(
     tile('Contas',D.accounts,n(D.new7,'nova','novas')+' em 7 dias'),
@@ -57,7 +57,53 @@ async function load(){
   asked=session.user.id;
   const {data,error}=await sb.rpc('manager_stats');
   if(error){D=null;return error.code==='42501'?gate('Esta conta não tem acesso','Você entrou como '+(session.user.email||'')+'. Se tiver a conta autorizada, entre com ela. Isso também troca a conta aberta no Meu Dia neste navegador.',true):gate('Não consegui carregar','Verifique a internet e recarregue a página.',false)}
-  D=data;draw()}
+  D=data;draw();loadMore()}
+
+// Cadastros, chamados e exclusões (o servidor confere o acesso em cada pedido: supabase/master.sql)
+let U=[],TKS=[],DELS=[],view='nums';
+const KIND={problema:'Problema',melhoria:'Sugestão / ouvidoria',duvida:'Dúvida',excluir:'Pedido de exclusão'};
+const STAT={aberto:'Aberto',respondido:'Respondido',resolvido:'Resolvido'};
+const PLAT={web:'site',ios:'iPhone',android:'Android'};
+const fdate=s=>s?new Date(s.length===10?s+'T12:00':s).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'}):'—';
+const td=(tr,txt,sub)=>{const c=document.createElement('td');c.textContent=txt;if(sub){const m=document.createElement('div');m.className='meta';m.textContent=sub;c.append(m)}tr.append(c)};
+async function loadMore(){
+  const [u,t]=await Promise.all([sb.rpc('manager_users'),sb.rpc('manager_tickets')]);
+  if(!u.error)U=u.data;if(!t.error){TKS=t.data.tickets;DELS=t.data.deletions}
+  const open=TKS.filter(x=>x.status==='aberto').length;$('#nopen').hidden=!open;$('#nopen').textContent=open;
+  drawUsers();drawTickets();drawDels()}
+function drawUsers(){
+  const q=$('#uq').value.trim().toLowerCase(),l=U.filter(x=>!q||(x.email||'').toLowerCase().includes(q)||(x.name||'').toLowerCase().includes(q));
+  $('#ucount').textContent=l.length+' de '+n(U.length,'cadastro','cadastros');
+  $('#urows').replaceChildren(...l.map(x=>{const tr=document.createElement('tr');
+    td(tr,x.name||'(sem nome)',x.email+(x.confirmed?'':' · não confirmou o e-mail'));td(tr,fdate(x.created_at));
+    td(tr,fdate(x.last_use),x.last_sign_in?'último login '+fdate(x.last_sign_in):'');td(tr,x.use_days);td(tr,x.google?'Google':'E-mail e senha');td(tr,x.tickets);return tr}))}
+function drawTickets(){
+  const k=$('#tkf').value,st=$('#tsf').value;
+  const l=TKS.filter(x=>(!k||x.kind===k)&&(st==='pend'?x.status!=='resolvido':!st||x.status===st));
+  if(!l.length){const p=document.createElement('p');p.className='meta';p.textContent='Nenhum chamado aqui.';return $('#tks').replaceChildren(p)}
+  $('#tks').replaceChildren(...l.map(x=>{const c=document.createElement('div');c.className='card tk';
+    const h=document.createElement('div');h.className='meta';
+    const pill=document.createElement('span');pill.className='pill '+x.status;pill.textContent=STAT[x.status];
+    h.append(pill,' '+KIND[x.kind]+' · '+fdate(x.created_at)+' · '+(x.email||'conta excluída')+(x.platform?' · '+PLAT[x.platform]:''));
+    const m=document.createElement('p');m.textContent=x.message;c.append(h,m);
+    if(x.reply){const r=document.createElement('p');r.className='meta';r.textContent='Sua resposta ('+fdate(x.replied_at)+'): '+x.reply;c.append(r)}
+    if(x.email){const ta=document.createElement('textarea');ta.maxLength=2000;ta.rows=2;ta.placeholder='Escreva uma resposta (a pessoa vê no app, em Fale com a gente)';ta.setAttribute('aria-label','Resposta ao chamado');c.append(ta);
+      const row=document.createElement('div');row.className='row';
+      const send=document.createElement('button');send.className='btn';send.textContent='Responder';send.onclick=()=>reply(x.id,'respondido',ta.value,send);
+      const done=document.createElement('button');done.className='ghost';done.textContent=x.status==='resolvido'?'Reabrir':'Marcar como resolvido';done.onclick=()=>reply(x.id,x.status==='resolvido'?'aberto':'resolvido',ta.value,done);
+      row.append(send,done);c.append(row)}
+    return c}))}
+async function reply(id,status,text,btn){
+  if(status==='respondido'&&!text.trim())return alert('Escreva a resposta antes de enviar.');
+  btn.disabled=true;const {error}=await sb.rpc('manager_reply',{p_id:id,p_status:status,p_reply:text});btn.disabled=false;
+  if(error)return alert('Não consegui salvar. Verifique a internet e tente de novo.');loadMore()}
+function drawDels(){
+  if(!DELS.length){const tr=document.createElement('tr');td(tr,'Nenhuma conta excluída até agora.');return $('#drows').replaceChildren(tr)}
+  $('#drows').replaceChildren(...DELS.map(x=>{const tr=document.createElement('tr');td(tr,fdate(x.day));td(tr,x.account_days==null?'—':n(x.account_days,'dia','dias'));td(tr,x.reason||'—');return tr}))}
+$('#uq').oninput=drawUsers;$('#tkf').onchange=drawTickets;$('#tsf').onchange=drawTickets;
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;
+  document.querySelectorAll('[data-v]').forEach(o=>o.setAttribute('aria-selected',o===b));
+  for(const v of ['nums','users','tickets','dels'])$('#v-'+v).hidden=v!==view;if(view==='nums')draw()});
 $('#glogin').onclick=()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});
 $('#reload').onclick=load;
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{range=b.dataset.r;document.querySelectorAll('[data-r]').forEach(o=>o.setAttribute('aria-pressed',o===b));draw()});

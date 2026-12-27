@@ -41,14 +41,43 @@ th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line)}th:f
 .link{background:none;border:0;color:var(--ultra);font-weight:700;text-decoration:underline;min-height:44px;padding:8px 4px}
 @media(max-width:600px){.tiles{grid-template-columns:repeat(2,1fr)}}
 #gate{max-width:520px;margin:20px auto}a{color:var(--ultra)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}.tabs button{border:2px solid var(--line);background:none;border-radius:999px;padding:8px 16px;min-height:44px;font-weight:700;color:var(--mut)}
+.tabs button[aria-selected=true]{border-color:var(--ultra);color:var(--ultra)}.tabs .n{display:inline-block;min-width:22px;margin-left:6px;border-radius:999px;background:var(--ultra);color:var(--bg);font-size:13px;padding:0 6px}
+.list td,.list th{text-align:left}.tk{margin-bottom:12px}.tk p{margin:6px 0;white-space:pre-wrap}.meta{color:var(--mut);font-size:14px}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700;border:1px solid var(--line)}
+.pill.aberto{border-color:var(--ultra);color:var(--ultra)}
+textarea,select,input[type=search]{width:100%;font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.row select{width:auto}
+.ghost{background:none;border:2px solid var(--line);border-radius:12px;padding:9px 16px;min-height:44px;font-weight:700}
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Gestão do Meu Dia</h1><p>Só totais. Nenhuma tarefa, anotação ou humor aparece aqui.</p></div></header>
+<header><div class="wrap"><h1>Gestão do Meu Dia</h1><p>Cadastros, uso e mensagens. Nenhuma tarefa, anotação ou humor aparece aqui.</p></div></header>
 <main class="wrap">
   <section id="gate" class="card" role="status"><h2 id="gh">Carregando…</h2><p id="gp"></p>
     <button class="btn" id="glogin" hidden>Entrar com Google</button></section>
   <div id="data" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-v="nums" aria-selected="true">Números</button>
+      <button role="tab" data-v="users" aria-selected="false">Cadastros</button>
+      <button role="tab" data-v="tickets" aria-selected="false">Chamados<span class="n" id="nopen" hidden></span></button>
+      <button role="tab" data-v="dels" aria-selected="false">Exclusões</button>
+    </div>
+    <section id="v-users" hidden>
+      <input type="search" id="uq" placeholder="Procurar por e-mail ou nome" aria-label="Procurar cadastro">
+      <p class="meta" id="ucount"></p>
+      <div class="scroll"><table class="list"><thead><tr><th>Pessoa</th><th>Cadastro</th><th>Último uso</th><th>Dias de uso</th><th>Entrada</th><th>Chamados</th></tr></thead><tbody id="urows"></tbody></table></div>
+    </section>
+    <section id="v-tickets" hidden>
+      <div class="row" style="margin:0 0 14px"><select id="tkf" aria-label="Tipo"><option value="">Todos os tipos</option><option value="problema">Problemas</option><option value="melhoria">Sugestões e ouvidoria</option><option value="duvida">Dúvidas</option><option value="excluir">Pedidos de exclusão</option></select>
+        <select id="tsf" aria-label="Situação"><option value="pend">Abertos e respondidos</option><option value="aberto">Só abertos</option><option value="resolvido">Resolvidos</option><option value="">Todos</option></select></div>
+      <div id="tks"></div>
+    </section>
+    <section id="v-dels" hidden>
+      <p class="meta">Contas que a própria pessoa excluiu no app. Não guardamos quem era: só a data, há quanto tempo usava e o motivo, se escreveu.</p>
+      <div class="scroll"><table class="list"><thead><tr><th>Dia</th><th>Tempo de conta</th><th>Motivo</th></tr></thead><tbody id="drows"></tbody></table></div>
+    </section>
+    <section id="v-nums">
     <div class="tiles" id="tiles"></div>
     <div class="bar"><h2>Evolução</h2>
       <div class="seg"><button data-r="days" aria-pressed="true">30 dias</button><button data-r="weeks" aria-pressed="false">12 semanas</button></div></div>
@@ -56,6 +85,7 @@ th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line)}th:f
     <div class="card"><h2>Contas novas</h2><span class="sub" id="subnew"></span><div class="plot" id="pnew"></div></div>
     <div class="card"><h2>Total de contas</h2><span class="sub">Contas excluídas saem da conta toda, inclusive dos dias passados</span><div class="plot" id="ptotal"></div></div>
     <details><summary>Ver os números em tabela</summary><div class="scroll"><table><thead><tr><th id="thd">Dia</th><th>Usaram</th><th>Novas</th><th>Total</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
     <p><button class="link" id="reload">Atualizar</button> <a href="./">Abrir o Meu Dia</a></p>
   </div>
 </main>
