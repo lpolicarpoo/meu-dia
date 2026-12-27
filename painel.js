@@ -1,5 +1,5 @@
 // Painel de gestão. A página não guarda segredo nenhum: quem decide o acesso é o servidor (manager_stats, em supabase/gestao.sql).
-const sb=supabase.createClient('https://fkdlscqbkguiltywokew.supabase.co','sb_publishable_ESqFJF_rno521CWxfzhK3A_McYYYTPx');
+const sb=supabase.createClient('https://login.omeudia.app','sb_publishable_ESqFJF_rno521CWxfzhK3A_McYYYTPx',{auth:{storageKey:'sb-fkdlscqbkguiltywokew-auth-token'}});
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
 let D=null,range='days',asked='';
 const dt=s=>{const [y,m,d]=s.split('-');return new Date(y,m-1,d)};

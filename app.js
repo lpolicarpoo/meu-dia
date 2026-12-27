@@ -14,7 +14,9 @@ const SIZES={rapida:'até 5 min',pequena:'pequena',media:'média',grande:'grande
 const ENERGY=[['baixa','Pouca energia'],['media','Mais ou menos'],['boa','Com energia']];
 const SLEEPQ=[['bem','Dormi bem'],['mais','Mais ou menos'],['mal','Dormi mal']];
 const MOOD=[['calma','Tranquilidade'],['alguma','Um pouco de ansiedade'],['muita','Muita ansiedade']];
-const SB_URL='https://fkdlscqbkguiltywokew.supabase.co';
+const SB_URL='https://login.omeudia.app';
+// a sessão continua com o nome antigo, para ninguém precisar entrar de novo depois da troca de endereço
+const SB_STORE='sb-fkdlscqbkguiltywokew-auth-token';
 const SB_KEY='sb_publishable_ESqFJF_rno521CWxfzhK3A_McYYYTPx';
 const CONSENT_V='2026-12-27';
 /* app nativo (Android / iPhone, via Capacitor) */
@@ -198,7 +200,7 @@ function cap(){const d=today();if(d.mood==='muita'||d.energy==='baixa'||d.sleepq
 const todays=()=>S.tasks.filter(t=>t.status==='today');
 
 /* ---------- salvar (Supabase) ---------- */
-const sb=window.supabase?supabase.createClient(SB_URL,SB_KEY,NATIVE?{auth:{flowType:'pkce',detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}}:undefined):null;
+const sb=window.supabase?supabase.createClient(SB_URL,SB_KEY,{auth:NATIVE?{storageKey:SB_STORE,flowType:'pkce',detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}:{storageKey:SB_STORE}}):null;
 let writing=false,again=false,pushT=0;
 const sync=t=>{$('#sync').textContent=t};
 function save(skipRemote){
@@ -324,7 +326,7 @@ async function apple(){
   try{const r=await fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:SB_KEY}});const j=await r.json();if(j.external&&j.external.apple===false)return amsg('O login com Apple ainda está sendo ativado. Por enquanto, use e-mail e senha.',true)}catch(e){}
   const raw=[...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-  let res;try{res=await SIA.authorize({clientId:SCHEME,redirectURI:SB_URL+'/auth/v1/callback',scopes:'email name',nonce:hash})}catch(e){return}
+  let res;try{res=await SIA.authorize({clientId:SCHEME,redirectURI:'https://fkdlscqbkguiltywokew.supabase.co/auth/v1/callback',scopes:'email name',nonce:hash})}catch(e){return}
   const r=res&&res.response,tok=r&&r.identityToken;if(!tok)return amsg('Não consegui entrar com a Apple. Tente de novo.',true);
   amsg('Um instante…');
   const {data,error}=await sb.auth.signInWithIdToken({provider:'apple',token:tok,nonce:raw});
