@@ -2,7 +2,7 @@
 // Depois, cole cada arquivo em Supabase → Authentication → Emails. A arte do topo fica em email/ e é servida pelo site.
 // Não use o nome da pessoa aqui: ele é digitado por quem se cadastra e poderia levar texto estranho a outro e-mail.
 import { writeFileSync, mkdirSync } from 'node:fs';
-const SITE = 'https://lpolicarpoo.github.io/meu-dia/';
+const SITE = 'https://omeudia.app/';
 const URL_ = '{{ .ConfirmationURL }}';
 const SANS = `'Nunito Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif`, SERIF = `Fraunces,Georgia,'Times New Roman',serif`;
 const p = (t) => `<p class="ink" style="margin:0 0 16px;font:17px/1.6 ${SANS};color:#1b1d33">${t}</p>`;

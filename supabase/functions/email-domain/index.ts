@@ -2,7 +2,7 @@
 // Recebe só o domínio (nunca o e-mail inteiro), não guarda nada e, na dúvida, responde que está tudo bem.
 // É usada antes do login, por isso confere a chave pública do app em vez de uma sessão.
 const KEY = "sb_publishable_ESqFJF_rno521CWxfzhK3A_McYYYTPx";
-const ORIGINS = ["https://lpolicarpoo.github.io", "capacitor://localhost", "https://localhost"];
+const ORIGINS = ["https://omeudia.app", "https://lpolicarpoo.github.io", "capacitor://localhost", "https://localhost"];
 
 type Dns = { Status: number; Answer?: { type: number; data: string }[] };
 async function dns(name: string, type: string): Promise<Dns> {

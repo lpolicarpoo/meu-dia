@@ -19,7 +19,7 @@ const SB_KEY='sb_publishable_ESqFJF_rno521CWxfzhK3A_McYYYTPx';
 const CONSENT_V='2026-12-20';
 /* app nativo (Android / iPhone, via Capacitor) */
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()),PLAT=NATIVE?CAP.getPlatform():'web',NP=NATIVE?CAP.Plugins:{};
-const WEB='https://lpolicarpoo.github.io/meu-dia/',SCHEME='io.github.lpolicarpoo.meudia';
+const WEB='https://omeudia.app/',SCHEME='io.github.lpolicarpoo.meudia';
 let NPERM='prompt',lnT=0;
 let KEY='meudia-anon',NAME='',ME=null;
 const $=s=>document.querySelector(s);

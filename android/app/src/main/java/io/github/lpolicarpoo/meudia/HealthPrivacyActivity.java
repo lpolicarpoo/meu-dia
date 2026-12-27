@@ -13,7 +13,7 @@ public class HealthPrivacyActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://lpolicarpoo.github.io/meu-dia/privacidade.html")));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://omeudia.app/privacidade.html")));
         } catch (ActivityNotFoundException e) {
             // sem navegador instalado: não há o que abrir
         }

@@ -5,10 +5,10 @@ import webpush from "npm:web-push@3.6.7";
 import postgres from "npm:postgres@3.4.5";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2 });
-const SITE = "https://lpolicarpoo.github.io/meu-dia/";
+const SITE = "https://omeudia.app/";
 // só o site pode chamar pelo navegador
 const CORS = {
-  "Access-Control-Allow-Origin": "https://lpolicarpoo.github.io",
+  "Access-Control-Allow-Origin": "https://omeudia.app",
   "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
