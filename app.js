@@ -257,7 +257,7 @@ function startApp(user){
   S=L&&L.tasks?clean(L):fresh();if(!L)S.at=0;
   REV=0;BASE=null;undoSnap=null;try{const b=JSON.parse(localStorage.getItem(KEY+'-base'));if(b&&b.rev){REV=b.rev;BASE=clean(b.state)}}catch(e){}
   rollover();
-  $('#auth').hidden=true;$('#app').hidden=false;$('#outbtn').hidden=false;
+  $('#auth').hidden=true;$('#app').hidden=false;$('#outbtn').hidden=false;$('#setbtn').hidden=false;
   $('#whoami').textContent='Conta: '+(user.email||'');
   sleep();
   rem();
@@ -272,7 +272,7 @@ function startApp(user){
 function forget(k){try{localStorage.removeItem(k);localStorage.removeItem(k+'-base')}catch(e){}}
 function showAuth(){
   ME=null;clearTimeout(pushT);S=fresh();REV=0;BASE=null;undoSnap=null;KEY='meudia-anon';for(const v of ['hoje','sono'])$('#v-'+v).innerHTML='';for(const v of ['inbox','days','focusbox','routines'])$('#'+v).innerHTML='';
-  $('#app').hidden=true;$('#auth').hidden=false;$('#outbtn').hidden=true;sync('');
+  $('#app').hidden=true;$('#auth').hidden=false;$('#outbtn').hidden=true;$('#setbtn').hidden=true;sync('');
   $('#hello').textContent='Meu Dia';
   $('#today-line').textContent='Um jeito gentil de organizar o dia para quem tem TDAH ou ansiedade: uma âncora por dia, uma coisa de cada vez, sem cobrança.';
 }
@@ -337,18 +337,20 @@ async function apple(){
 /* ---------- desfazer ---------- */
 function snap(){undoSnap=JSON.stringify(S)}
 function toast(msg,canUndo){
-  $('#toastt').textContent=msg;$('#undo').hidden=!canUndo;$('#toast').hidden=false;
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true},5000);
+  $('#toastt').textContent=msg;$('#undo').hidden=!canUndo;$('#toast').hidden=false;document.body.classList.add('has-toast');
+  clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,canUndo?6000:4000);
 }
-$('#undo').onclick=()=>{if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;save();render()}$('#toast').hidden=true};
+function hideToast(){$('#toast').hidden=true;document.body.classList.remove('has-toast')
+}
+$('#undo').onclick=()=>{if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;save();render()}hideToast()};
 
 /* ---------- tarefas ---------- */
 function taskRow(t,ctx){
   const a=area(t.area);
   const big=t.size==='grande'&&!t.step;
   const acts=ctx==='today'
-    ?`<button data-a="focus" data-id="${t.id}">Focar</button><button data-a="back" data-id="${t.id}">Pra caixa</button><button data-a="edit" data-id="${t.id}">Editar</button>`
-    :`<button data-a="totoday" data-id="${t.id}">Pra hoje</button><button data-a="edit" data-id="${t.id}">${big?'Quebrar':'Editar'}</button>`;
+    ?`<button data-a="focus" data-id="${t.id}" aria-label="Focar: ${esc(t.t)}">Focar</button><button data-a="back" data-id="${t.id}" aria-label="Devolver pra caixa: ${esc(t.t)}">Pra caixa</button><button data-a="edit" data-id="${t.id}" aria-label="Editar: ${esc(t.t)}">Editar</button>`
+    :`<button data-a="totoday" data-id="${t.id}" aria-label="Levar pra hoje: ${esc(t.t)}">Pra hoje</button><button data-a="edit" data-id="${t.id}" aria-label="${big?'Quebrar':'Editar'}: ${esc(t.t)}">${big?'Quebrar':'Editar'}</button>`;
   return `<div class="task">
     <button class="chk" data-a="done" data-id="${t.id}" aria-label="Marcar como feita: ${esc(t.t)}"><span></span></button>
     <div><div class="tt">${esc(t.t)}</div>
@@ -399,7 +401,7 @@ function renderHoje(){
     <div class="care">${S.care.map((c,i)=>`<button data-a="care" data-v="${i}" aria-pressed="${d.care.includes(c)}">${esc(c)}</button>`).join('')}</div></div>`;
   h+=`<div class="card anchor"><h2>Âncora do dia</h2><p class="hint">Uma só coisa. Se ela acontecer, o dia já valeu.</p>`;
   h+=anchor?`<div class="list">${taskRow(anchor,'today')}</div>`
-    :`<div class="slot"><span>Ainda vazia. Dica: algo pequeno que gere renda, ou aquilo que está pesando há dias.</span><button class="btn" data-a="pick" data-v="anchor">Escolher da caixa</button></div>`;
+    :`<div class="slot"><span>Ainda vazia. Dica: algo pequeno que destrave o seu dia, ou aquilo que está pesando há dias.</span><button class="btn" data-a="pick" data-v="anchor">Escolher da caixa</button></div>`;
   h+=`</div><div class="card"><h2>Se der</h2><p class="hint">${cap()===1?'Hoje o combinado é leve: no máximo 1 extra. Descansar também é produtivo.':`Até ${cap()} coisas extras, só se sobrar energia. Não fazer também está certo.`}</p><div class="list">`;
   h+=maybes.map(t=>taskRow(t,'today')).join('');
   if(maybes.length<cap())h+=`<div class="slot"><span>Espaço livre</span><button class="ghost" data-a="pick" data-v="maybe">Escolher da caixa</button></div>`;
@@ -584,7 +586,9 @@ function renderFeitos(){
 }
 
 /* ---------- janelas ---------- */
-function open(html){$('#sheet').innerHTML=html;$('#ov').hidden=false;const f=$('#sheet').querySelector('input,textarea,select,button');if(f)f.focus()}
+function open(html,o){$('#sheet').innerHTML=html;$('#ov').hidden=false;const sh=$('#sheet');sh.scrollTop=0;
+  const touch=matchMedia('(pointer:coarse)').matches;const f=(o&&o.calm)||touch?null:sh.querySelector('input,textarea,select');
+  if(f)f.focus();else{sh.tabIndex=-1;sh.focus({preventScroll:true})}}
 function close(){$('#ov').hidden=true;$('#sheet').innerHTML=''}
 const TK={problema:'Algo não funciona',melhoria:'Sugestão ou ouvidoria',duvida:'Dúvida ou ajuda',excluir:'Pedido de exclusão de conta'};
 const TS={aberto:'Recebido',respondido:'Respondido',resolvido:'Resolvido'};
@@ -643,8 +647,8 @@ function openBreathe(){
     <li><b>Mande pra amanhã</b>. Adiar com consciência é cuidado, não fracasso.</li>
     <li><b>Fale com alguém</b> de confiança, ou com quem cuida do seu tratamento.</li></ul>
    <form id="bwf" class="row" style="margin:8px 0"><input type="text" id="bw" maxlength="200" placeholder="Uma preocupação na cabeça? Guarde aqui" style="flex:1 1 220px"><button class="ghost" type="submit">Guardar pra depois</button></form>
-   <p class="small">Se a angústia ficar forte demais, o CVV atende 24h e de graça pelo telefone 188 (Brasil).</p>
-   <div class="row" style="margin-top:10px"><button class="btn" data-a="close">Estou um pouco melhor</button></div>`);
+   <p class="small">Se a angústia ficar forte demais, o CVV atende 24h e de graça: <a class="tel" href="tel:188">ligar 188</a> (Brasil).</p>
+   <div class="row" style="margin-top:10px"><button class="btn" data-a="close">Estou um pouco melhor</button></div>`,{calm:true});
   clearTimeout(window._bt);let inn=true;const step=()=>{const b=$('#bt');if(!b)return;b.textContent=inn?'Inspire':'Solte';window._bt=setTimeout(()=>{inn=!inn;step()},inn?4000:6000)};step();
   const bwf=$('#bwf');if(bwf)bwf.onsubmit=e=>{e.preventDefault();const v=$('#bw').value.trim();if(!v)return;rem();S.worries.push({id:uid(),t:v.slice(0,200),day:dayKey(),done:false});$('#bw').value='';save();toast('Guardada pra hora da preocupação. Agora você pode soltar.')};
 }
@@ -660,7 +664,7 @@ function openClose(){
 /* ---------- ações ---------- */
 const A={
   hearton:()=>openHeart(),
-  hearthide:()=>{heartSave({...heartCfg(),hide:true});renderHoje();toast('Tudo bem. Se mudar de ideia, está em O que eu fiz → Ajustes.')},
+  hearthide:()=>{heartSave({...heartCfg(),hide:true});renderHoje();toast('Tudo bem. Se mudar de ideia, está no botão Ajustes, lá em cima.')},
   heartyes:async()=>{let av={};try{av=await HP.available()}catch(e){}
     if(!av.available){close();return toast(PLAT==='ios'?'Este aparelho não tem o app Saúde.':'Instale ou atualize o Health Connect na Play Store e tente de novo.')}
     try{await HP.authorize()}catch(e){close();return toast('Sem autorização para ler os batimentos. Você pode liberar nos Ajustes do celular.')}
@@ -675,6 +679,7 @@ const A={
   google:()=>google(),
   apple:()=>apple(),
   forgot:()=>setMode('forgot'),
+  settings:()=>{setTab('feitos');const d=$('#settings');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});d.querySelector('summary').focus({preventScroll:true})},
   logout:async()=>{clearTimeout(pushT);const k=KEY;
     if(ME&&dirty())await push();const left=ME&&dirty();
     await dropPush();heartForget();if(sb)await sb.auth.signOut({scope:'local'});

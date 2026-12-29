@@ -72,7 +72,7 @@ O modo *Debug* (botão ▶ do Xcode) gera o **Meu Dia teste**, com identificador
 - [ ] **Formulários de privacidade:**
   - Apple (App Privacy): e-mail, nome, dados de saúde (energia, ansiedade, sono), conteúdo do usuário (tarefas). Tudo ligado à conta, nada usado para rastreamento.
   - Google (Data safety): os mesmos dados, criptografados em trânsito; a pessoa pode pedir exclusão dentro do app.
-  - Batimentos, passos e exercícios: são lidos e usados só no aparelho, nunca enviados. Na Apple, dado que não sai do aparelho não conta como coletado; nas notas para a revisão, explique onde ligar a função (O que eu fiz → Ajustes).
+  - Batimentos, passos e exercícios: são lidos e usados só no aparelho, nunca enviados. Na Apple, dado que não sai do aparelho não conta como coletado; nas notas para a revisão, explique onde ligar a função (botão Ajustes, no topo).
   - Google (Health apps declaration): app de bem-estar, não é dispositivo médico. Declare o uso do **Health Connect** (batimentos, repouso, passos, exercícios) e o motivo de cada um; a aprovação é obrigatória antes de publicar.
 - [ ] **Classificação etária:** responda os questionários; o app cita ansiedade e o CVV, mas não tem conteúdo impróprio.
 - [ ] **Conta de demonstração para a revisão da Apple:** crie uma conta de teste e informe e-mail e senha em *App Review Information*.

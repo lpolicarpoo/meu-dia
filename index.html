@@ -119,6 +119,9 @@ textarea{min-height:88px;resize:vertical}
 .tips{margin:8px 0;padding-left:20px}.tips li{margin:6px 0}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:10px;align-items:center;z-index:30;max-width:calc(100% - 24px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
+body.has-toast main{padding-bottom:96px}
+.tel{color:inherit;font-weight:700}
+@media (max-width:520px){nav .lg{display:none}nav button{padding:14px 8px 11px;font-size:16px}.days7{gap:3px;flex-wrap:nowrap}.days7 button{width:40px;height:40px;flex:0 0 40px}}
 .toast button{background:none;border:0;color:var(--sun);font-weight:700;min-height:40px}
 details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .small{font-size:14px;color:var(--mut)}
@@ -180,6 +183,7 @@ input[type=time]{width:100%;background:var(--bg);border:2px solid var(--line);bo
     <div class="toprow">
       <button class="calm" data-a="breathe">Travei / bateu ansiedade</button>
       <span class="sync" id="sync"></span>
+      <button class="out" data-a="settings" id="setbtn" hidden>Ajustes</button>
       <button class="out" data-a="logout" id="outbtn" hidden>Sair</button>
     </div>
   </div>
@@ -220,7 +224,7 @@ input[type=time]{width:100%;background:var(--bg);border:2px solid var(--line);bo
 <div id="app" hidden>
 <nav><div class="wrap" role="tablist">
   <button role="tab" data-tab="hoje" aria-selected="true">Hoje</button>
-  <button role="tab" data-tab="caixa" aria-selected="false">Caixa de pendências</button>
+  <button role="tab" data-tab="caixa" aria-selected="false">Caixa<span class="lg"> de pendências</span></button>
   <button role="tab" data-tab="foco" aria-selected="false">Foco</button>
   <button role="tab" data-tab="sono" aria-selected="false">Sono</button>
   <button role="tab" data-tab="feitos" aria-selected="false">O que eu fiz</button>
@@ -270,7 +274,7 @@ input[type=time]{width:100%;background:var(--bg);border:2px solid var(--line);bo
     </div>
     <div id="days"></div>
     <div class="card">
-      <details>
+      <details id="settings">
         <summary>Ajustes e cópia de segurança</summary>
         <p class="small" id="whoami"></p>
         <div id="remset"></div>
